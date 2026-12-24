@@ -13,6 +13,7 @@ export function NavButton({
   testID,
   accessibilityLabel,
   primary,
+  compact,
   style,
 }: {
   title: string;
@@ -22,6 +23,8 @@ export function NavButton({
   accessibilityLabel?: string;
   /** 次へ進むボタン（塗りつぶし） */
   primary?: boolean;
+  /** 文字と左右の余白を小さくする（iPhone の編集の上の段。高さは変えない） */
+  compact?: boolean;
   style?: ViewStyle;
 }) {
   return (
@@ -33,8 +36,8 @@ export function NavButton({
       onPress={onPress}
       disabled={disabled}
       hitSlop={6}
-      style={({ pressed }) => [styles.button, primary && styles.primary, disabled && styles.off, pressed && styles.pressed, style]}>
-      <Text style={[styles.text, primary && styles.textPrimary]} numberOfLines={1}>
+      style={({ pressed }) => [styles.button, primary && styles.primary, compact && styles.compact, disabled && styles.off, pressed && styles.pressed, style]}>
+      <Text style={[styles.text, primary && styles.textPrimary, compact && styles.textCompact]} numberOfLines={1}>
         {title}
       </Text>
     </Pressable>
@@ -54,8 +57,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primary: { backgroundColor: colors.accent },
+  compact: { paddingHorizontal: 10 },
   off: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   text: { fontFamily: fonts.bold, fontSize: 19, color: colors.accent },
   textPrimary: { color: '#FFFFFF' },
+  textCompact: { fontSize: 15 },
 });

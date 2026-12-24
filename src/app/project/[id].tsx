@@ -112,15 +112,18 @@ export default function Editor() {
     router.push({ pathname: '/nav/[id]', params: { id } });
   };
 
-  // 上の帯：大きなボタンを並べる。作品名は下の行に出す（ボタンを大きくしたので、ここには入らない）
+  // 上の帯：画面の名前とボタンを並べる（iPhone は幅が足りないので、文字だけ小さくする）。作品名は下の行に出す（ボタンを大きくしたので、ここには入らない）
   const topBar = (
-    <View style={styles.top}>
-      <NavButton title="‹ ホーム" onPress={() => router.dismissTo('/')} testID="to-home" />
+    <View style={[styles.top, !dev.isPad && styles.topPhone]}>
+      <NavButton compact={!dev.isPad} title="‹ ホーム" onPress={() => router.dismissTo('/')} testID="to-home" />
+      <Text style={[styles.screen, dev.isPad && styles.screenPad]} accessibilityRole="header" testID="screen-name">
+        編集
+      </Text>
       <View style={{ flex: 1 }} />
-      <NavButton title="↶" accessibilityLabel="元に戻す" testID="undo" disabled={!canUndo} onPress={() => st().undo()} />
-      <NavButton title="↷" accessibilityLabel="やり直す" testID="redo" disabled={!canRedo} onPress={() => st().redo()} />
-      <NavButton title="メニュー" testID="view-menu" onPress={() => void viewMenu()} />
-      <NavButton title="ナビ" testID="to-nav" disabled={!ready} onPress={() => void toNav()} primary />
+      <NavButton compact={!dev.isPad} title="↶" accessibilityLabel="元に戻す" testID="undo" disabled={!canUndo} onPress={() => st().undo()} />
+      <NavButton compact={!dev.isPad} title="↷" accessibilityLabel="やり直す" testID="redo" disabled={!canRedo} onPress={() => st().redo()} />
+      <NavButton compact={!dev.isPad} title="メニュー" testID="view-menu" onPress={() => void viewMenu()} />
+      <NavButton compact={!dev.isPad} title="ナビ" testID="to-nav" disabled={!ready} onPress={() => void toNav()} primary />
     </View>
   );
   const stats = (
@@ -212,6 +215,9 @@ export default function Editor() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 12 },
   top: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  topPhone: { gap: 4 },
+  screen: { fontFamily: fonts.bold, fontSize: 17, color: colors.text },
+  screenPad: { fontSize: 20, marginLeft: 6 },
   name: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
   stats: { fontFamily: fonts.regular, fontSize: 12, color: colors.subtext, marginBottom: 4 },
   canvas: { flex: 1, backgroundColor: colors.panel, borderRadius: 12, overflow: 'hidden' },

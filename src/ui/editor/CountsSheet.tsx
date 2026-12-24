@@ -5,6 +5,7 @@ import { beadByIndex } from '@/core/palette/perler';
 import type { BeadCount } from '@/core/sheet/counts';
 
 import { NavBar } from '../NavBar';
+import { ClearMark } from '../ClearMark';
 import { colors, fonts } from '../theme';
 
 /** 色ごとの必要数の一覧（この一覧の中だけスクロールする）。色の名前を大きく、品番はかっこで小さく */
@@ -24,7 +25,7 @@ export function CountsSheet({ visible, counts, onClose }: { visible: boolean; co
             const b = beadByIndex(item.index);
             return (
               <View style={styles.row}>
-                <View style={[styles.swatch, { backgroundColor: `rgb(${b.rgb.join(',')})` }]} />
+                <View style={[styles.swatch, { backgroundColor: `rgb(${b.rgb.join(',')})` }]}><ClearMark index={b.index} /></View>
                 <Text style={styles.name} numberOfLines={1}>
                   {b.name}
                   <Text style={styles.code}>（{b.code}）</Text>

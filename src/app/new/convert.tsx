@@ -16,6 +16,7 @@ import { useDraftFor } from '@/state/useDraftFor';
 import { BeadOnePicker } from '@/ui/BeadPicker';
 import { BeadSetSheet } from '@/ui/beads/BeadSetSheet';
 import { ConvertPreviewCanvas } from '@/ui/ConvertPreviewCanvas';
+import { type HelpItem, HelpTip } from '@/ui/HelpTip';
 import { LabeledSlider } from '@/ui/LabeledSlider';
 import { notify, promptText, showMenu } from '@/ui/dialogs';
 import { NavBar } from '@/ui/NavBar';
@@ -35,6 +36,14 @@ const NOISE = [
   { value: 1, label: '弱' },
   { value: 2, label: '強' },
 ] as const;
+const PRESET_HELP: readonly HelpItem[] = [
+  { term: 'イラスト', text: '輪郭がはっきりした絵やキャラクターに。線の色を守って、くっきり仕上げます。' },
+  { term: '写真', text: '人や景色に。線を特別扱いせず、全体の色に合わせます。' },
+  { term: '2色', text: 'シルエットや文字に。暗い色と明るい色の2色だけで作ります。' },
+];
+const NOISE_HELP: readonly HelpItem[] = [
+  { text: 'まわりと違う色が1粒だけあるところを、まわりの色にそろえます。弱は1回、強は2回。目の光のような、明るさが大きく違う粒は残します。' },
+];
 const idx = (code: string) => PALETTE.find((b) => b.code === code)!.index;
 /** 「使うビーズ」の切り替え。8色と手持ちは「…」のパネルで選ぶ */
 const MAIN_SETS: readonly { value: BeadSet; label: string }[] = [
@@ -184,10 +193,10 @@ export default function Convert() {
       )}
       {settings && (
         <View style={styles.panel}>
-          <SettingRow label="サイズ">
+          <SettingRow label="作品サイズ">
             <Segmented testID="size" options={SIZES} value={settings.size} onChange={(v) => set({ size: v })} />
           </SettingRow>
-          <SettingRow label="用途">
+          <SettingRow label="用途" help={<HelpTip title="用途" items={PRESET_HELP} testID="help-preset" />}>
             <Segmented
               testID="preset"
               options={PRESETS}
@@ -237,7 +246,7 @@ export default function Convert() {
               </SettingRow>
             </>
           )}
-          <SettingRow label="ノイズ掃除">
+          <SettingRow label="ノイズ除去" help={<HelpTip title="ノイズ除去" items={NOISE_HELP} testID="help-noise" />}>
             <Segmented options={NOISE} value={settings.noise} onChange={(v) => set({ noise: v })} />
           </SettingRow>
           <SettingRow label="背景を自動で除く" last>

@@ -54,6 +54,16 @@ function check(name, ok, detail = '') {
     await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
     await page.waitForTimeout(500);
     await noScroll('editor');
+    // いちばん狭い iPhone（SE・mini の 375pt）でも、上の段のボタンが重ならず画面に収まる
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(300);
+    const bar = [];
+    for (const id of ['to-home', 'screen-name', 'undo', 'redo', 'view-menu', 'to-nav']) bar.push(await page.getByTestId(id).boundingBox());
+    const fitsBar = bar.every((b, i) => b.x >= 12 && b.x + b.width <= 363.5 && (i === 0 || b.x >= bar[i - 1].x + bar[i - 1].width));
+    check('top bar fits on a 375pt wide screen', fitsBar, bar.map((b) => `${Math.round(b.x)}-${Math.round(b.x + b.width)}`).join(' '));
+    check('editor: screen name', (await page.getByTestId('screen-name').textContent()) === '編集');
+    await page.setViewportSize(PHONE);
+    await page.waitForTimeout(300);
 
     await page.getByTestId('color-5005').click();
     await tap(0, 0);

@@ -90,6 +90,15 @@ async function createFromPhoto(page, file = FACE) {
     await page.getByTestId('convert-preview').waitFor({ timeout: 30000 });
     check('convert preview rendered', true);
     await noScroll(page, 'convert');
+    for (const [id, word] of [['help-preset', 'シルエット'], ['help-noise', '1粒だけ']]) {
+      await page.getByTestId(id).click();
+      const b = await page.getByTestId('help-balloon').boundingBox();
+      const vp = page.viewportSize();
+      const text = await page.getByTestId('help-balloon').textContent();
+      check(`${id} opens a balloon inside the screen`, text.includes(word) && b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height, JSON.stringify(b));
+      await page.getByTestId('help-close').click({ position: { x: 5, y: 5 } });
+      await page.getByTestId('help-close').waitFor({ state: 'detached', timeout: 3000 });
+    }
     await page.getByTestId('size-13').click();
     await page.waitForFunction(() => /元の色で表示中/.test(document.querySelector('[data-testid="convert-stats"]')?.textContent ?? ''), null, { timeout: 30000 });
     check('beads: default is the original colors', true);

@@ -18,6 +18,7 @@ import { Button } from '@/ui/Button';
 import { notify } from '@/ui/dialogs';
 import { NavBar } from '@/ui/NavBar';
 import { OpenError } from '@/ui/OpenError';
+import { ClearMark } from '@/ui/ClearMark';
 import { colors, fonts } from '@/ui/theme';
 
 /** 元画像のバイト列。読めなければ null。 */
@@ -150,7 +151,7 @@ export default function Export() {
               const b = beadByIndex(item.index);
               return (
                 <View style={styles.item}>
-                  <View style={[styles.swatch, { backgroundColor: `rgb(${b.rgb.join(',')})` }]} />
+                  <View style={[styles.swatch, { backgroundColor: `rgb(${b.rgb.join(',')})` }]}><ClearMark index={b.index} /></View>
                   <Text style={styles.itemText} numberOfLines={1}>
                     {b.name}
                     <Text style={styles.code}>（{b.code}）</Text>
