@@ -38,6 +38,11 @@ export function halfRows(part: 0 | 1, rows: number): [number, number] {
   return part === 0 ? [0, rows] : [PLATE_CELLS - rows, PLATE_CELLS];
 }
 
+/** 半分表示で、その半分が受け持つ行 [開始, 終了)。両方に見える行は上半分だけに含める（下半分では置き終わっている）。 */
+export function ownRows(part: 0 | 1, rows: number): [number, number] {
+  return part === 0 ? [0, rows] : [rows, PLATE_CELLS];
+}
+
 /**
  * iPad の画面配置。縦向きは 'stacked'（パネルが上）。横向きは、横にパネル（panelW）を置いてもプレートの幅が入るなら 'side'、
  * 入らなければ 'compact'（上に1行の薄いパネル。iPad mini の横向きなど）。

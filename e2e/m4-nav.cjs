@@ -111,6 +111,38 @@ async function noScroll(page, label) {
       await page.getByTestId('nav-half-1').click();
       check('iPad mini landscape: switch to bottom half', (await page.getByTestId('nav-half-1').getAttribute('aria-selected')) === 'true');
     }
+    // 上半分の全色 → 下半分の全色 → 次のプレート
+    await page.getByTestId('nav-half-0').click();
+    const lockTip = page.getByTestId('lock-tip');
+    check('iPad mini: asks to lock the orientation', /画面の向きをロック/.test(await lockTip.textContent()));
+    await page.getByTestId('lock-tip-ok').click();
+    check('lock tip closes with OK', (await lockTip.count()) === 0);
+    const run = async (untilId) => {
+      let n = 0;
+      while (n < 40 && (await page.getByTestId(untilId).count()) === 0) {
+        await page.getByTestId('nav-next').click();
+        n++;
+      }
+      return n;
+    };
+    await run('nav-next-half');
+    check('iPad mini: top half finishes first', /上半分は完成/.test(await current()), await current());
+    await page.getByTestId('nav-next-half').click();
+    check('iPad mini: then the bottom half from its first color', (await page.getByTestId('nav-half-1').getAttribute('aria-selected')) === 'true' && /^1\//.test(await current()), await current());
+    await page.waitForTimeout(900);
+    await page.reload();
+    await page.getByTestId('nav-half-1').waitFor({ timeout: 30000 });
+    await page.waitForTimeout(600);
+    check('iPad mini: the half is restored', (await page.getByTestId('nav-half-1').getAttribute('aria-selected')) === 'true', await current());
+    await page.getByTestId('lock-tip-never').click();
+    await run('nav-next-plate');
+    await page.getByTestId('nav-next-plate').click();
+    check('iPad mini: next plate starts from the top half', (await page.getByTestId('nav-half-0').getAttribute('aria-selected')) === 'true');
+    await page.waitForTimeout(900);
+    await page.reload();
+    await page.getByTestId('nav-half-1').waitFor({ timeout: 30000 });
+    await page.waitForTimeout(600);
+    check('lock tip stays off after "never"', (await lockTip.count()) === 0);
     await noScroll(page, 'nav @iPad mini landscape');
     await page.setViewportSize({ width: 744, height: 1133 });
     await page.waitForTimeout(600);

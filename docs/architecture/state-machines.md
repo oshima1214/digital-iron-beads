@@ -17,6 +17,7 @@
 | 範囲選択 | `src/core/machines/rangeSelect.ts` | `idle` → `dragging` → `idle`（確定）／`dragging` → `anchored` → `closing` → `idle`（確定） | 編集（`editor.ts` の `rangePhase` / `range`） |
 | 読み込み | `src/core/machines/loadStatus.ts` | `loading` → `ready` / `error` | 下ごしらえ・ビーズ化（`useDraftFor`）、編集、制作ナビ、書き出し |
 | ナビの進み具合 | `src/core/machines/phases.ts` `navPhase` | `empty` / `placing` ⇄ `done` | 制作ナビ |
+| ナビの半分ずつ（iPad mini の L プレート） | `src/state/nav.ts` の `rows` / `half` | `rows = null`（全体が見える）／ `half 0`（上半分）──全色が終わって「下半分へ」──▶ `half 1`（下半分）──「次のプレートへ」──▶ 次のプレートの `half 0`。半分ごとに `navPhase` が決まる。両方に見える行は上半分だけに数える。`rows` は画面（`PlateStage`）が測って知らせる | 制作ナビ |
 | 編集でできる操作 | `src/core/machines/phases.ts` `editorMode` | `viewing` / `brush` / `bucket` / `select` | 編集（パネルの上の段、ツールバー） |
 | 作品の段階 | `Project.stage` と `phases.ts` `screenForStage` | `setup` →「編集」→ `edit`。`edit` の作品も、元の写真があればメニュー「ビーズシートを作り直す」で作成画面に戻れる（`edit` のまま、「編集」でシートを置き換える） | ホーム（開く画面を決める）、編集のメニュー |
 | 手持ちをタップ・なぞって選ぶ | `src/core/machines/dragSelect.ts` | `idle` ──press──▶ `pending` ──横に動く──▶ `painting(add / remove)`（最初のビーズで向きが決まる）／縦に動く──▶ `scrolling`／release──▶ タップとして切り替え。`allowsScroll` で、横になぞる間だけスクロールを止める | ビーズ化の「…」→ 手持ち（`src/ui/beads/BeadSetSheet.tsx`） |
