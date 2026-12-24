@@ -47,7 +47,7 @@ async function noScroll(page, label) {
     await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
     const id = page.url().split('/').pop().split('?')[0];
     check('58 sheet created and editor opened', id.length > 5, id);
-    check('editor shows only the 16 colors the work was made with', (await page.locator('[data-testid^="color-"]:not([data-testid^="color-count-"])').count()) === 16, String(await page.locator('[data-testid^="color-"]:not([data-testid^="color-count-"])').count()));
+    check('editor offers the 16 colors the work was made with, plus clear', (await page.locator('[data-testid^="color-"]:not([data-testid^="color-count-"])').count()) === 17 && (await page.getByTestId('color-5019').count()) === 1, String(await page.locator('[data-testid^="color-"]:not([data-testid^="color-count-"])').count()));
     check('editor shows the chosen color name and how many colors are used', /使用 \d+色／16色/.test((await page.getByTestId('palette-current').textContent()) ?? ''), await page.getByTestId('palette-current').textContent());
     const badges = await page.locator('[data-testid^="color-count-"]').count();
     const usedN = Number(/(\d+)色 ・/.exec((await page.getByTestId('editor-stats').textContent()) ?? '')?.[1]);
@@ -57,6 +57,7 @@ async function noScroll(page, label) {
     await page.getByTestId('nav-current').waitFor({ timeout: 30000 });
     check('nav title shows plate 1/4', /プレート 1\/4/.test(await title()), await title());
     await noScroll(page, 'nav @phone');
+    check('nav: screen name and order note', (await page.getByTestId('nav-screen-name').textContent()) === 'ナビ' && (await page.getByTestId('nav-order-note').textContent()) === 'このプレートで数の多い色から順に案内します');
     const first = await current();
     await page.getByTestId('nav-next').click();
     const second = await current();

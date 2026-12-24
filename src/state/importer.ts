@@ -11,8 +11,8 @@ export async function importBeads(repo: ProjectRepo, bytes: Uint8Array, now: Dat
 }
 
 export const IMPORT_MESSAGES: Record<BeadsErrorReason | 'unreadable', string> = {
-  'not-zip': 'デジタル・アイロンビーズのファイルではありません',
-  'not-beads': 'デジタル・アイロンビーズのファイルではありません',
+  'not-zip': 'アイロンビーズナビのファイルではありません',
+  'not-beads': 'アイロンビーズナビのファイルではありません',
   'bad-project': 'ファイルが壊れています',
   'future-version': '新しいバージョンのアプリで作られたファイルです。アプリを更新してください',
   unreadable: 'ファイルを読み込めませんでした',

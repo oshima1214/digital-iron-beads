@@ -2,16 +2,17 @@ import { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { beadByIndex, PALETTE } from '@/core/palette/perler';
-import { editorPalette } from '@/core/palette/projectBeads';
+import { editorPalette, paletteCount } from '@/core/palette/projectBeads';
 import { countBeads } from '@/core/sheet/counts';
 import { editorStore, useEditor } from '@/state/editor';
 
+import { ClearMark } from '../ClearMark';
 import { colors, fonts } from '../theme';
 
 export const PALETTE_HEIGHT = 52;
 
 /**
- * 選べる色を横1列に（作品を作ったときの使うビーズだけ。16色で作ったなら16色）。
+ * 選べる色を横1列に（作品を作ったときの使うビーズだけ。16色で作ったなら16色ととうめい）。
  * シートで使っている色は多い順に先頭へ並べ、数のバッジを付けて強調する。使っていない色は区切り線のあとに薄く出す。
  * 左に、使っている色の数と、今選んでいる色の名前と品番を出す。この行の中だけ横にスクロールする。
  */
@@ -19,8 +20,8 @@ export function PaletteBar() {
   const color = useEditor((s) => s.color);
   const project = useEditor((s) => s.project);
   const committed = useEditor((s) => s.committed);
-  const { order, usedCount } = useMemo(() => {
-    if (!project) return { order: [], usedCount: 0 };
+  const { order, usedCount, count } = useMemo(() => {
+    if (!project) return { order: [], usedCount: 0, count: { used: 0, total: 0 } };
     const pal = editorPalette(project);
     const counts = countBeads(project.sheet);
     const used = counts.map((c) => c.index);
@@ -28,7 +29,7 @@ export function PaletteBar() {
       ...counts.map((c) => ({ bead: PALETTE[c.index - 1], count: c.count })),
       ...pal.filter((i) => !used.includes(i)).map((i) => ({ bead: PALETTE[i - 1], count: 0 })),
     ];
-    return { order: items, usedCount: counts.length };
+    return { order: items, usedCount: counts.length, count: paletteCount(project) };
     // committed は編集の確定を知らせるため（ストロークの途中では並べ替えない）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project, committed]);
@@ -37,7 +38,7 @@ export function PaletteBar() {
     <View style={styles.bar}>
       <View style={styles.current} testID="palette-current" accessibilityLabel={`選んでいる色：${cur.name}（${cur.code}）`}>
         <Text style={styles.curLabel} testID="palette-used">
-          使用 {usedCount}色／{order.length}色
+          使用 {count.used}色／{count.total}色
         </Text>
         <Text style={styles.curName} numberOfLines={1}>
           {cur.name}
@@ -70,7 +71,9 @@ export function PaletteBar() {
                 testID={`color-${b.code}`}
                 onPress={() => editorStore().getState().setColor(b.index)}
                 style={[styles.ring, on && styles.ringOn, !used && !on && styles.unused]}>
-                <View style={[styles.chip, used && styles.chipUsed, { backgroundColor: `rgb(${b.rgb.join(',')})` }]} />
+                <View style={[styles.chip, used && styles.chipUsed, { backgroundColor: `rgb(${b.rgb.join(',')})` }]}>
+                  <ClearMark index={b.index} />
+                </View>
                 {used && (
                   <View style={styles.badge} testID={`color-count-${b.code}`}>
                     <Text style={styles.badgeText}>{item.count}</Text>

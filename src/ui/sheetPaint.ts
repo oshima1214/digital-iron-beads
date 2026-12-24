@@ -1,6 +1,6 @@
 import { type SkCanvas, Skia } from '@shopify/react-native-skia';
 
-import { beadByIndex } from '@/core/palette/perler';
+import { beadByIndex, CLEAR } from '@/core/palette/perler';
 import type { RgbaImage } from '@/core/convert/types';
 import { PLATE, type Sheet } from '@/core/sheet/sheet';
 
@@ -10,6 +10,8 @@ export const SHEET_COLORS = {
   whiteRing: '#C7C7CC',
   grid: '#E5E5EA',
   plate: '#AEAEB2',
+  /** とうめいのビーズの内側の丸 */
+  clearRing: '#6B6B70',
 } as const;
 
 const hex = (rgb: readonly number[]) => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
@@ -55,6 +57,18 @@ export function paintSheet(canvas: SkCanvas, sheet: Sheet, cell: number, opts: P
     return c;
   };
 
+  // とうめい：内側に白い丸を描いて、白や灰色のビーズと見分ける
+  const drawClear = (cx: number, cy: number) => {
+    fill.setColor(Skia.Color('#FFFFFF'));
+    canvas.drawCircle(cx, cy, r * 0.5, fill);
+    canvas.drawCircle(cx, cy, r * 0.5, clearRing);
+  };
+  const clearRing = Skia.Paint();
+  clearRing.setAntiAlias(true);
+  clearRing.setStyle(1);
+  clearRing.setStrokeWidth(Math.max(0.5, cell * 0.06));
+  clearRing.setColor(Skia.Color(SHEET_COLORS.clearRing));
+
   const r = (cell * 0.98) / 2;
   const dot = (cell * 0.14) / 2;
   for (let y = 0; y < sheet.height; y++) {
@@ -73,6 +87,7 @@ export function paintSheet(canvas: SkCanvas, sheet: Sheet, cell: number, opts: P
       } else {
         canvas.drawCircle(cx, cy, r, fill);
         if (v === 1) canvas.drawCircle(cx, cy, r - 0.5, ring);
+        if (v === CLEAR) drawClear(cx, cy);
       }
     }
   }

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { loadStatus } from '@/core/machines/loadStatus';
 import { navPhase } from '@/core/machines/phases';
 import { type PhonePhysical, PHONE_PHYSICAL_SIZE } from '@/core/physical';
-import { beadByIndex } from '@/core/palette/perler';
+import { beadByIndex, CLEAR } from '@/core/palette/perler';
 import { mirrorPlateIndex } from '@/core/sheet/plates';
 import { navStore, useNav } from '@/state/nav';
 import { Button } from '@/ui/Button';
@@ -19,6 +19,11 @@ import { colors, fonts } from '@/ui/theme';
 import { SIDE_PANEL_W, useDeviceLayout } from '@/ui/useDeviceLayout';
 
 const rgb = (i: number) => `rgb(${beadByIndex(i).rgb.join(',')})`;
+
+/** 色の丸。とうめいは白や灰色と見分けられるように、二重丸にする */
+function Dot({ index, size }: { index: number; size?: number }) {
+  return <Text style={[{ color: index === CLEAR ? colors.subtext : rgb(index) }, size ? { fontSize: size } : null]}>{index === CLEAR ? '◎' : '●'}</Text>;
+}
 
 /** ⑤ 制作ナビ */
 export default function Nav() {
@@ -69,10 +74,15 @@ export default function Nav() {
     <View style={[styles.panel, dev.isPad && dev.stage === 'side' && styles.sidePanel]}>
       <View style={styles.top}>
         <NavButton title="‹ 編集" testID="nav-back" onPress={() => void backToEditor()} />
-        <Text style={styles.title} numberOfLines={1} testID="nav-title">
-          {project.name}
-          {plates.length > 1 ? ` ・ プレート ${visualIndex + 1}/${plates.length}` : ''}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.screen} accessibilityRole="header" testID="nav-screen-name">
+            ナビ
+          </Text>
+          <Text style={styles.title} numberOfLines={1} testID="nav-title">
+            {project.name}
+            {plates.length > 1 ? ` ・ プレート ${visualIndex + 1}/${plates.length}` : ''}
+          </Text>
+        </View>
         <NavButton title={mirror ? '⇋ 反転中' : '⇋ 反転'} testID="nav-mirror" onPress={() => st().toggleMirror()} />
       </View>
       {phoneOn && phonePhysical === 'too-small' && (
@@ -118,7 +128,7 @@ export default function Nav() {
                 // 色の名前を大きく1行で、品番と数はその下に小さく（長い名前でも切れないように）
                 <View testID="nav-current">
                   <Text style={styles.big} numberOfLines={1}>
-                    <Text style={{ color: rgb(current.index) }}>●</Text> {beadByIndex(current.index).name}
+                    <Dot index={current.index} /> {beadByIndex(current.index).name}
                   </Text>
                   <Text style={styles.small} numberOfLines={1}>
                     （{beadByIndex(current.index).code}） ・ {current.count}ビーズ
@@ -128,6 +138,9 @@ export default function Nav() {
             </View>
             <Button title="次へ ▶" onPress={() => st().next()} testID="nav-next" style={styles.step} />
           </View>
+          <Text style={styles.small} testID="nav-order-note">
+            {plates.length > 1 ? 'このプレートで' : ''}数の多い色から順に案内します
+          </Text>
           <FlatList
             horizontal
             style={styles.chips}
@@ -141,7 +154,7 @@ export default function Nav() {
                 testID={`nav-chip-${beadByIndex(item.index).code}`}
                 onPress={() => st().jump(index)}
                 style={[styles.chip, index === colorIndex && styles.chipOn]}>
-                <Text style={{ color: rgb(item.index), fontSize: 14 }}>●</Text>
+                <Dot index={item.index} size={14} />
                 <Text style={styles.chipText}>
                   {beadByIndex(item.index).name}
                   <Text style={styles.chipCode}>（{beadByIndex(item.index).code}）</Text> {item.count}
@@ -172,6 +185,9 @@ export default function Nav() {
   const compactPanel = ready && (
     <View style={[styles.panel, styles.compact]}>
       <NavButton title="‹ 編集" testID="nav-back" onPress={() => void backToEditor()} />
+      <Text style={styles.screen} accessibilityRole="header" testID="nav-screen-name">
+        ナビ
+      </Text>
       <Button title="◀" variant="secondary" onPress={() => st().prev()} testID="nav-prev" style={styles.mini} />
       <Text style={[styles.big, { flex: 1 }]} testID="nav-current" numberOfLines={1}>
         {phase === 'empty'
@@ -262,7 +278,8 @@ const styles = StyleSheet.create({
   top: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 6 },
   hit: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   link: { fontFamily: fonts.regular, fontSize: 16, color: colors.accent },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+  screen: { textAlign: 'center', fontFamily: fonts.bold, fontSize: 17, color: colors.text },
+  title: { textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, color: colors.text },
   // 画面の左右の余白（root の paddingHorizontal）を打ち消す。iPhone 15 などは余白があると 13マスが実寸で入らない
   stageEdge: { marginHorizontal: -12 },
   phoneNotice: { fontFamily: fonts.bold, fontSize: 12, color: colors.text, textAlign: 'center' },

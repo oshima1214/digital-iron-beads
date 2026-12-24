@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "デジタル・アイロンビーズ",
+    "name": "アイロンビーズナビ",
     "slug": "digital-iron-beads",
     "version": "1.0.0",
     "orientation": "default",
@@ -15,7 +15,7 @@
         "LSSupportsOpeningDocumentsInPlace": false,
         "CFBundleDocumentTypes": [
           {
-            "CFBundleTypeName": "デジタル・アイロンビーズの作品",
+            "CFBundleTypeName": "アイロンビーズナビの作品",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Owner",
             "LSItemContentTypes": [
@@ -26,7 +26,7 @@
         "UTExportedTypeDeclarations": [
           {
             "UTTypeIdentifier": "com.oshima1214.digitalironbeads.beads",
-            "UTTypeDescription": "デジタル・アイロンビーズの作品",
+            "UTTypeDescription": "アイロンビーズナビの作品",
             "UTTypeConformsTo": [
               "public.data"
             ],

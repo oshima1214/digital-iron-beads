@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { beadByIndex } from '@/core/palette/perler';
 
+import { ClearMark } from '../ClearMark';
 import { colors, fonts } from '../theme';
 
 const rgb = (i: number) => {
@@ -17,7 +18,9 @@ export function BeadChip({ index, selected, recommended, dimmed, style }: { inde
   const b = beadByIndex(index);
   return (
     <View style={[styles.chip, selected && styles.chipOn, dimmed && { opacity: 0.2 }, style]}>
-      <View style={[styles.swatch, { backgroundColor: rgb(index) }]} />
+      <View style={[styles.swatch, { backgroundColor: rgb(index) }]}>
+        <ClearMark index={index} />
+      </View>
       <Text style={styles.name} numberOfLines={1}>
         {b.name}
       </Text>

@@ -91,6 +91,8 @@ export const PALETTE: readonly Bead[] = [...make(BASIC, 1, 'basic'), ...make(EXT
 export const PERLER32: readonly Bead[] = PALETTE.slice(0, 32);
 
 export const BASIC16: readonly number[] = PERLER32.filter((b) => b.group === 'basic').map((b) => b.index);
+/** とうめい（5019）。32色の側のビーズだが、16色の作品でも編集では選べる */
+export const CLEAR = PALETTE.find((b) => b.code === '5019')!.index;
 /** 元のアプリの基本16色の先頭8色（しろ・きいろ・あか・ピンク・あお・みずいろ・みどり・くろ） */
 export const BASIC8: readonly number[] = BASIC16.slice(0, 8);
 export const ALL32: readonly number[] = PERLER32.map((b) => b.index);

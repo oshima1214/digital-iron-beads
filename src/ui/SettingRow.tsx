@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from './theme';
 
-export function SettingRow({ label, children, onPress, last, testID }: { label: string; children?: ReactNode; onPress?: () => void; last?: boolean; testID?: string }) {
+export function SettingRow({ label, help, children, onPress, last, testID }: { label: string; /** 名前の横に置く「？」（HelpTip） */ help?: ReactNode; children?: ReactNode; onPress?: () => void; last?: boolean; testID?: string }) {
   const body = (
     <View style={[styles.row, !last && styles.border]}>
       <Text style={styles.label}>{label}</Text>
+      {help}
       <View style={styles.control}>{children}</View>
     </View>
   );

@@ -135,11 +135,8 @@ export function TitleScreen({ onDone }: { onDone(): void }) {
             <Image source={WAVE} style={{ width: imgW, height: imgW * WAVE_RATIO }} resizeMode="contain" accessibilityIgnoresInvertColors />
           </Animated.View>
 
-          <View style={styles.titleBlock} accessible accessibilityRole="header" accessibilityLabel="デジタルアイロンビーズ">
+          <View style={styles.titleBlock} accessible accessibilityRole="header" accessibilityLabel="アイロンビーズナビ">
             <Image source={ILLUST} style={[styles.illust, { width: bead * 3.2, height: bead * 3.2, right: -bead * 0.9, top: -bead * 2.6 }]} resizeMode="contain" />
-            <View style={[styles.digitalPill, { backgroundColor: LOOK.pill }]}>
-              <Text style={[styles.digital, { fontFamily: LOOK.font, color: LOOK.pillInk, fontSize: Math.round(bead * 0.42) }]}>デジタル</Text>
-            </View>
             <View style={styles.letters}>
               {LETTERS.map((l, i) => (
                 <Animated.View
@@ -152,6 +149,9 @@ export function TitleScreen({ onDone }: { onDone(): void }) {
                   <Text style={[styles.letter, { fontFamily: LOOK.font, color: l.ink, fontSize: Math.round(bead * 0.56), lineHeight: Math.round(bead * 0.7) }]}>{l.ch}</Text>
                 </Animated.View>
               ))}
+            </View>
+            <View style={[styles.naviPill, { backgroundColor: LOOK.pill }]}>
+              <Text style={[styles.navi, { fontFamily: LOOK.font, color: LOOK.pillInk, fontSize: Math.round(bead * 0.6) }]}>ナビ</Text>
             </View>
           </View>
 
@@ -180,8 +180,8 @@ const styles = StyleSheet.create({
   },
   titleBlock: { alignItems: 'center', gap: 8 },
   illust: { position: 'absolute' },
-  digitalPill: { backgroundColor: '#2B3F87', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 3 },
-  digital: { fontFamily: fonts.bold, color: '#FFFFFF', letterSpacing: 3 },
+  naviPill: { backgroundColor: '#2B3F87', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 3 },
+  navi: { fontFamily: fonts.bold, color: '#FFFFFF', letterSpacing: 3 },
   letters: { flexDirection: 'row', gap: 4 },
   letterBead: {
     alignItems: 'center',
