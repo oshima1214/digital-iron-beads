@@ -1,4 +1,4 @@
-import { cellPt, chooseStageLayout, defaultSize, fitPlate, halfRows, phoneMaxCells, phoneNotice, phonePhysical, phonePtPerInch, ptPerInchFor, screenFit } from './physical';
+import { calibrationDots, cellPt, chooseStageLayout, defaultSize, fitPlate, halfRows, phoneMaxCells, phoneNotice, phonePhysical, phonePtPerInch, ptPerInchFor, screenFit } from './physical';
 
 test('132pt/inch iPad → cell 25.98pt', () => {
   expect(cellPt(132, 1)).toBeCloseTo(25.984, 2);
@@ -138,4 +138,20 @@ test('phonePtPerInch corrects for Display Zoom using the native point width', ()
   // 表にない機種・幅が分からないときは補正しない
   expect(phonePtPerInch('iPhone99,1', 375)).toBeCloseTo(153.33, 2);
   expect(phonePtPerInch('iPhone15,4')).toBeCloseTo(153.33, 2);
+});
+
+// iPhone 15 は 13マス（392.4pt）が 393pt の画面にぎりぎり入る。実寸の調整で少し大きくしても、端の丸が切れない間は入るとみなす
+test('a small calibration does not push 13 beads off an iPhone 15', () => {
+  const at = (cal: number) => cellPt(phonePtPerInch('iPhone15,4'), cal);
+  const fits = (cal: number) => phonePhysical({ phoneCell: at(cal), sheetW: 13, sheetH: 13, boxW: 393, boxH: 600 });
+  expect([phoneMaxCells(at(1.004), 393), fits(1.004)]).toEqual([13, 'exact']);
+  expect([phoneMaxCells(at(1.01), 393), fits(1.01)]).toEqual([12, 'too-small']);
+});
+
+test('calibrationDots: how many pins of the plate edge fit on the settings screen', () => {
+  const pad = (ppi: number, short: number) => calibrationDots({ kind: 'pad', cell: cellPt(ppi, 1), short, long: 1200 });
+  expect([pad(132, 834), pad(132, 810), pad(163, 744), pad(132, 768)]).toEqual([29, 29, 14, 14]);
+  const phone = (id: string, short: number) => calibrationDots({ kind: 'phone', cell: cellPt(phonePtPerInch(id, short), 1), short, long: 900 });
+  expect([phone('iPhone12,8', 375), phone('iPhone15,4', 393), phone('iPhone17,2', 440)]).toEqual([11, 13, 14]);
+  expect(calibrationDots({ kind: 'other', cell: 0, short: 390, long: 844 })).toBe(0);
 });

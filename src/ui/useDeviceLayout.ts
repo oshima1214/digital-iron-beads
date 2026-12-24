@@ -51,5 +51,3 @@ export function useDeviceLayout(plateCells = PLATE_CELLS): DeviceLayout {
     needsCalibration: isPad && !settings.calibrated && !density.known,
   };
 }
-
-export { density };

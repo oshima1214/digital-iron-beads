@@ -75,8 +75,8 @@ function check(name, ok, detail = '') {
     check('editor: fits edge to edge on a 393pt wide screen', (await notice().count()) === 0 && Math.abs(w15 - 13 * MM * ppi15) <= 1, `${w15.toFixed(1)}`);
 
     // ③ 入らない
-    await openWork('?phone=1&ppi=400', { width: 390, height: 844 });
-    check('editor: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 4 まで）');
+    await openWork('?phone=1&ppi=380', { width: 390, height: 844 });
+    check('editor: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 5 まで）');
 
     // ナビ（13 の作品。①で1ビーズ塗ってある）
     await page.setViewportSize({ width: 390, height: 844 });
@@ -86,10 +86,10 @@ function check(name, ok, detail = '') {
     const nb = await page.getByTestId('nav-sheet').boundingBox();
     check('nav: 13 beads drawn at physical size', Math.abs(nb.width - want) <= 1, `${nb.width.toFixed(1)} vs ${want.toFixed(1)}`);
     check('nav: no notice when it fits', (await notice().count()) === 0);
-    await page.goto(`${BASE}/nav/${id13}?phone=1&ppi=400`);
+    await page.goto(`${BASE}/nav/${id13}?phone=1&ppi=380`);
     await page.getByTestId('nav-stage').waitFor({ timeout: 30000 });
     await page.waitForTimeout(600);
-    check('nav: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 4 まで）');
+    check('nav: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 5 まで）');
 
     // 横向き：幅は入るが高さが足りない → 縦向きをすすめる
     await openWork(`?phone=1&ppi=${ppi15}`, { width: 852, height: 393 });
@@ -149,6 +149,31 @@ function check(name, ok, detail = '') {
     check('picker: iPad mini places 29 in halves', (await page.getByTestId('text-size-note').textContent()) === 'Lプレート1枚 ・ 半分ずつ画面に置けます');
     const np = await picker('?pad=1&ppi=132', { width: 820, height: 1180 });
     check('picker: iPad starts at 29', np === 'Lプレート1枚 ・ 画面に置けます', np);
+
+    // ⑧ 設定：実寸の調整。定規と点の列が画面に収まり、調整が実寸表示に効く
+    const settings = async (query, viewport) => {
+      await widthOf(`/settings${query}`, 'cal-plate-row', viewport);
+      const r = await page.getByTestId('cal-ruler').boundingBox();
+      const d = await page.getByTestId('cal-plate-row').boundingBox();
+      const ok = [r, d].every((b) => b.x >= -1 && b.x + b.width <= viewport.width + 1);
+      return { ok, dots: d.width, ruler: r.width - 2, note: await page.getByTestId('cal-dots-note').textContent() };
+    };
+    const inch = 1 / 25.4;
+    for (const [name, query, vp, ppi, dots, mm] of [
+      ['iPhone SE', '?phone=1&ppi=163', { width: 375, height: 667 }, 163, 11, 50],
+      ['iPhone 15', `?phone=1&ppi=${ppi15}`, { width: 393, height: 852 }, ppi15, 13, 50],
+      ['iPad mini', '?pad=1&ppi=163', mini, 163, 14, 100],
+      ['iPad', '?pad=1&ppi=132', { width: 820, height: 1180 }, 132, 29, 100],
+    ]) {
+      const c = await settings(query, vp);
+      check(`settings ${name}: ${dots} pins and a ${mm}mm ruler fit`, c.ok && near(c.dots, dots * 5 * inch * ppi) && near(c.ruler, mm * inch * ppi) && c.note.includes(`${dots}個`), JSON.stringify(c));
+    }
+    await settings('?phone=1&ppi=96', { width: 393, height: 852 });
+    for (let k = 0; k < 5; k++) await page.getByTestId('cal-plus').click();
+    check('settings: phone calibration is shown', /補正 1\.010/.test(await page.getByTestId('cal-value').textContent()));
+    await page.waitForTimeout(300);
+    const cal = await widthOf(`/nav/${id13}?phone=1&ppi=96`, 'nav-sheet', { width: 393, height: 852 });
+    check('settings: calibration changes the physical size on iPhone', Math.abs(cal - want * 1.01) < 0.6, `${cal.toFixed(1)} vs ${(want * 1.01).toFixed(1)}`);
   } catch (e) {
     check('flow completed without exception', false, e.message);
     await page.screenshot({ path: `${__dirname}/failure-m6.png` });

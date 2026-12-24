@@ -80,6 +80,9 @@ export function phonePtPerInch(modelId: string | null, screenWidthPt?: number): 
   return native && screenWidthPt && screenWidthPt > 0 ? base * (native / screenWidthPt) : base;
 }
 
+/** 端のマスは、丸のまわり（両側合わせてマスの 5%）が画面からはみ出しても、丸は切れない。その分までは入るとみなす */
+const EDGE_SLACK = 0.05;
+
 /**
  * iPhone の実寸表示（ほかの値から決まる。保存しない）。
  * off = 対象外（iPhone でない・まだ大きさが測れていない）、exact = 実寸で描く、
@@ -90,12 +93,13 @@ export type PhonePhysical = 'off' | 'exact' | 'too-small';
 export function phonePhysical(o: { phoneCell: number | null; sheetW: number; sheetH: number; boxW: number; boxH: number }): PhonePhysical {
   if (!o.phoneCell || o.boxW <= 0 || o.boxH <= 0) return 'off';
   if (o.sheetW > S_PLATE || o.sheetH > S_PLATE) return 'too-small';
-  return o.phoneCell * o.sheetW <= o.boxW && o.phoneCell * o.sheetH <= o.boxH ? 'exact' : 'too-small';
+  const slack = o.phoneCell * EDGE_SLACK;
+  return o.phoneCell * o.sheetW - slack <= o.boxW && o.phoneCell * o.sheetH - slack <= o.boxH ? 'exact' : 'too-small';
 }
 
 /** この iPhone の画面に実寸で入る、いちばん大きい作品サイズ（S プレートの 14 まで）。 */
 export function phoneMaxCells(phoneCell: number, shortSide: number): number {
-  return Math.min(S_PLATE, Math.floor(shortSide / phoneCell));
+  return Math.min(S_PLATE, Math.floor(shortSide / phoneCell + EDGE_SLACK));
 }
 
 /** iPhone で実寸表示できないときの注意書き。幅は入るのに高さが足りないとき（横向き）は、縦向きをすすめる。 */
@@ -135,4 +139,14 @@ export function defaultSize(from: 'photo' | 'text', s: ScreenInfo): number {
   if (s.kind === 'pad') return PLATE_CELLS * s.cell <= s.short ? PLATE_CELLS : S_PLATE;
   if (s.kind === 'phone' && from === 'text') return phoneMaxCells(s.cell, s.short);
   return PLATE_CELLS;
+}
+
+/** 設定画面の左右の余白（画面 16pt ＋ 枠 12pt、両側） */
+const SETTINGS_PADDING = 56;
+
+/** 実寸の調整で、プレートの端の1列に合わせる点の数。iPad は L プレートの 29、入らない iPad mini などは S プレートの 14、iPhone は画面に入る数。 */
+export function calibrationDots(s: ScreenInfo): number {
+  if (s.kind === 'other') return 0;
+  if (s.kind === 'phone') return phoneMaxCells(s.cell, s.short);
+  return PLATE_CELLS * s.cell <= s.short - SETTINGS_PADDING ? PLATE_CELLS : S_PLATE;
 }
