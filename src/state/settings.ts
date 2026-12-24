@@ -15,6 +15,8 @@ export interface AppSettings {
   eraserSize: number;
   /** 手持ちのビーズ（番号、昇順）。すべての作品で共通。最初は空 */
   ownedBeads: number[];
+  /** ナビで「画面の向きをロックしてください」を出すか */
+  lockTip: boolean;
 }
 
 export const BRUSH_MIN = 1;
@@ -22,7 +24,7 @@ export const BRUSH_MAX = 7;
 export type BrushTool = 'pen' | 'eraser';
 const clampBrush = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(BRUSH_MAX, Math.max(BRUSH_MIN, Math.round(v))) : 1);
 
-export const DEFAULT_SETTINGS: AppSettings = { calibration: 1, calibrated: false, panelSide: 'right', penSize: 1, eraserSize: 1, ownedBeads: [] };
+export const DEFAULT_SETTINGS: AppSettings = { calibration: 1, calibrated: false, panelSide: 'right', penSize: 1, eraserSize: 1, ownedBeads: [], lockTip: true };
 export const CALIBRATION_MIN = 0.9;
 export const CALIBRATION_MAX = 1.1;
 
@@ -46,6 +48,7 @@ export function parseSettings(json: string): AppSettings {
       penSize: clampBrush(o.penSize),
       eraserSize: clampBrush(o.eraserSize),
       ownedBeads: Array.isArray(o.ownedBeads) ? beadsForSet('owned', o.ownedBeads as number[]) : [],
+      lockTip: o.lockTip !== false,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -60,6 +63,8 @@ export interface SettingsState {
   setPanelSide(side: AppSettings['panelSide']): Promise<void>;
   setBrushSize(tool: BrushTool, size: number): Promise<void>;
   setOwnedBeads(beads: readonly number[]): Promise<void>;
+  /** 「画面の向きをロックしてください」を今後出さない */
+  hideLockTip(): Promise<void>;
   reset(): Promise<void>;
 }
 
@@ -89,8 +94,9 @@ export function createSettingsStore(repo: SettingsRepo) {
       setPanelSide: (side) => save({ ...get().settings, panelSide: side }),
       setBrushSize: (tool, size) => save({ ...get().settings, [tool === 'pen' ? 'penSize' : 'eraserSize']: clampBrush(size) }),
       setOwnedBeads: (beads) => save({ ...get().settings, ownedBeads: beadsForSet('owned', beads) }),
-      // 手持ちのビーズは、選び直すのが手間なので初期化しない
-      reset: () => save({ ...DEFAULT_SETTINGS, ownedBeads: get().settings.ownedBeads }),
+      hideLockTip: () => save({ ...get().settings, lockTip: false }),
+      // 手持ちのビーズは、選び直すのが手間なので初期化しない。出さないと決めた案内も、また出さない
+      reset: () => save({ ...DEFAULT_SETTINGS, ownedBeads: get().settings.ownedBeads, lockTip: get().settings.lockTip }),
     };
   });
 }

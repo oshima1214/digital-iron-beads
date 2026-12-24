@@ -25,7 +25,8 @@ export interface Project {
   stage: 'setup' | 'edit';
   sheet: Sheet;
   source?: ProjectSource;
-  nav?: { plateIndex: number; colorIndex: number };
+  /** ナビの進み具合。half と color（ビーズの番号）は、iPad mini でプレートを半分ずつ使っているときだけ。colorIndex はその半分の中の順番 */
+  nav?: { plateIndex: number; colorIndex: number; half?: 0 | 1; color?: number };
   formatVersion: 1;
 }
 

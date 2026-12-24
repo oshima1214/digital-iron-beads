@@ -23,6 +23,8 @@ export interface PaintOptions {
   style?: 'bead' | 'melted';
   /** 制作ナビ：この色だけを実際の色で大きく、ほかのビーズは薄いグレーの小さな丸で描く */
   focus?: number;
+  /** 制作ナビ（半分表示の下半分）：上から この行数は置き終わっているので、focus の色でも薄いグレーにする */
+  doneRows?: number;
 }
 
 /** ビーズの丸の直径（マスに対する割合）。実物は直径 4.77mm、マスは 5mm */
@@ -79,7 +81,7 @@ export function paintSheet(canvas: SkCanvas, sheet: Sheet, cell: number, opts: P
       const v = sheet.cells[y * sheet.width + x];
       const cx = (mx(x) + 0.5) * cell;
       const cy = (y + 0.5) * cell;
-      if (opts.focus !== undefined && v !== 0 && v !== opts.focus) {
+      if (opts.focus !== undefined && v !== 0 && (v !== opts.focus || y < (opts.doneRows ?? 0))) {
         fill.setColor(Skia.Color(NAV_OTHER));
         canvas.drawCircle(cx, cy, r * 0.5, fill);
         continue;

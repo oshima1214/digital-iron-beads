@@ -24,14 +24,14 @@ test('parse broken json → defaults', () => {
 });
 
 test('calibration clamped to 0.90..1.10', () => {
-  expect(parseSettings('{"calibration":2,"calibrated":true,"panelSide":"left"}')).toEqual({ calibration: 1.1, calibrated: true, panelSide: 'left', penSize: 1, eraserSize: 1, ownedBeads: [] });
+  expect(parseSettings('{"calibration":2,"calibrated":true,"panelSide":"left"}')).toEqual({ calibration: 1.1, calibrated: true, panelSide: 'left', penSize: 1, eraserSize: 1, ownedBeads: [], lockTip: true });
   expect(parseSettings('{"calibration":0.5}').calibration).toBe(0.9);
 });
 
 test('load reads the repo; missing file → defaults', async () => {
   const s = createSettingsStore(memRepo('{"calibration":1.02,"calibrated":true,"panelSide":"left"}'));
   await s.getState().load();
-  expect(s.getState().settings).toEqual({ calibration: 1.02, calibrated: true, panelSide: 'left', penSize: 1, eraserSize: 1, ownedBeads: [] });
+  expect(s.getState().settings).toEqual({ calibration: 1.02, calibrated: true, panelSide: 'left', penSize: 1, eraserSize: 1, ownedBeads: [], lockTip: true });
   const empty = createSettingsStore(memRepo(null));
   await empty.getState().load();
   expect(empty.getState().settings).toEqual(DEFAULT_SETTINGS);
@@ -43,7 +43,7 @@ test('setCalibration persists and marks calibrated', async () => {
   const s = createSettingsStore(repo);
   await s.getState().setCalibration(1.004);
   expect(s.getState().settings.calibrated).toBe(true);
-  expect(JSON.parse(repo.data()!)).toEqual({ calibration: 1.004, calibrated: true, panelSide: 'right', penSize: 1, eraserSize: 1, ownedBeads: [] });
+  expect(JSON.parse(repo.data()!)).toEqual({ calibration: 1.004, calibrated: true, panelSide: 'right', penSize: 1, eraserSize: 1, ownedBeads: [], lockTip: true });
   await s.getState().reset();
   expect(s.getState().settings).toEqual(DEFAULT_SETTINGS);
 });
@@ -81,4 +81,14 @@ test('owned beads: default none, cleaned on load, saved', async () => {
   await store.getState().setOwnedBeads([3, 1, 3]);
   expect(store.getState().settings.ownedBeads).toEqual([1, 3]);
   expect(JSON.parse(saved).ownedBeads).toEqual([1, 3]);
+});
+
+test('the orientation-lock tip stays off once turned off, even after reset', async () => {
+  const repo = memRepo();
+  const s = createSettingsStore(repo);
+  expect(s.getState().settings.lockTip).toBe(true);
+  await s.getState().hideLockTip();
+  await s.getState().reset();
+  expect(s.getState().settings.lockTip).toBe(false);
+  expect(parseSettings(repo.data()!).lockTip).toBe(false);
 });

@@ -9,8 +9,10 @@ import { type PhonePhysical, phoneNotice } from '@/core/physical';
 import { beadByIndex, CLEAR } from '@/core/palette/perler';
 import { mirrorPlateIndex } from '@/core/sheet/plates';
 import { plateCellsOf, S_PLATE } from '@/core/sheet/size';
+import { useKeepAwake } from '@/platform/keepAwake';
 import { navStore, useNav } from '@/state/nav';
 import { Button } from '@/ui/Button';
+import { LockTip } from '@/ui/LockTip';
 import { NavButton } from '@/ui/NavButton';
 import { OpenError } from '@/ui/OpenError';
 import { PlateMiniMap } from '@/ui/PlateMiniMap';
@@ -39,9 +41,17 @@ export default function Nav() {
   const done = useNav((s) => s.done);
   const mirror = useNav((s) => s.mirror);
   const half = useNav((s) => s.half);
+  const hasNextHalf = useNav((s) => s.hasNextHalf);
   const [fit, setFit] = useState<PlateFit | null>(null);
   const [phonePhysical, setPhonePhysical] = useState<PhonePhysical>('off');
   const st = () => navStore().getState();
+  // プレートを置いて作っている間は画面に触らないので、自動で消えないようにする
+  useKeepAwake();
+  const onFit = (f: PlateFit) => {
+    setFit(f);
+    // 入らない向き（iPad mini の縦）では、進み具合を変えずに待つ
+    if (f.fits !== 'none') st().setRows(f.fits === 'half' ? f.rows : null);
+  };
 
   useEffect(() => {
     void navStore().getState().open(id);
@@ -70,6 +80,16 @@ export default function Nav() {
   // iPhone：14 以下の作品は実寸で描く（入らなければ注意書き）。14 以下の作品ではシートの箱を画面の端まで広げる
   const phoneOn = !dev.isPad && !!dev.phoneCell && !!project && project.sheet.width <= S_PLATE;
   const last = (mirror ? mirrorPlateIndex(plates, plateIndex) : plateIndex) >= plates.length - 1;
+  const isHalf = fit?.fits === 'half';
+  const partName = isHalf ? (half === 0 ? '上半分' : '下半分') : 'このプレート';
+  // 今のところが終わったら次に進む先：下半分 → 次のプレート → なし（作品の完成）
+  const nextPart = hasNextHalf
+    ? { title: '下半分へ', testID: 'nav-next-half', go: () => st().nextHalf() }
+    : !last
+      ? { title: '次のプレートへ', testID: 'nav-next-plate', go: () => st().setPlate(toData(visualIndex + 1)) }
+      : null;
+  // 画面にプレートを置ける状態か（向きのロックを案内する）
+  const placeable = (dev.isPad && !!fit && fit.fits !== 'none') || phonePhysical === 'exact';
 
   const panel = ready && (
     <View style={[styles.panel, dev.isPad && dev.stage === 'side' && styles.sidePanel]}>
@@ -99,28 +119,28 @@ export default function Nav() {
       {phase === 'empty' ? (
         <View style={styles.center}>
           <Text style={styles.big} testID="nav-current">
-            このプレートにはビーズがありません
+            {partName}にはビーズがありません
           </Text>
-          {!last && <Button title="次のプレートへ" onPress={() => st().setPlate(toData(visualIndex + 1))} />}
+          {nextPart && <Button title={nextPart.title} testID={nextPart.testID} onPress={nextPart.go} />}
         </View>
       ) : phase === 'done' ? (
         <View style={styles.center}>
           <Text style={styles.big} testID="nav-current">
-            {last ? 'すべて完成！アイロンをかけましょう' : 'このプレートは完成！'}
+            {!nextPart ? 'すべて完成！アイロンをかけましょう' : hasNextHalf ? '上半分は完成！プレートを上にずらして、下半分に合わせましょう' : 'このプレートは完成！'}
           </Text>
           <View style={styles.row}>
             <Button title="◀ 前へ" variant="secondary" onPress={() => st().prev()} testID="nav-prev" style={{ flex: 1 }} />
-            {last ? (
-              <Button title="ホームへ" onPress={() => void goHome()} testID="nav-home" style={{ flex: 1 }} />
+            {nextPart ? (
+              <Button title={nextPart.title} onPress={nextPart.go} testID={nextPart.testID} style={{ flex: 1 }} />
             ) : (
-              <Button title="次のプレートへ" onPress={() => st().setPlate(toData(visualIndex + 1))} testID="nav-next-plate" style={{ flex: 1 }} />
+              <Button title="ホームへ" onPress={() => void goHome()} testID="nav-home" style={{ flex: 1 }} />
             )}
           </View>
         </View>
       ) : (
         <>
           <View style={styles.row}>
-            <Button title="◀ 前へ" variant="secondary" onPress={() => st().prev()} disabled={colorIndex === 0} testID="nav-prev" style={styles.step} />
+            <Button title="◀ 前へ" variant="secondary" onPress={() => st().prev()} disabled={colorIndex === 0 && half === 0} testID="nav-prev" style={styles.step} />
             <View style={styles.now}>
               <Text style={styles.small}>
                 {colorIndex + 1} / {order.length} 色め
@@ -140,7 +160,7 @@ export default function Nav() {
             <Button title="次へ ▶" onPress={() => st().next()} testID="nav-next" style={styles.step} />
           </View>
           <Text style={styles.small} testID="nav-order-note">
-            {plates.length > 1 ? 'このプレートで' : ''}数の多い色から順に案内します
+            {isHalf ? `${partName}で` : plates.length > 1 ? 'このプレートで' : ''}数の多い色から順に案内します
           </Text>
           <FlatList
             horizontal
@@ -192,9 +212,13 @@ export default function Nav() {
       <Button title="◀" variant="secondary" onPress={() => st().prev()} testID="nav-prev" style={styles.mini} />
       <Text style={[styles.big, { flex: 1 }]} testID="nav-current" numberOfLines={1}>
         {phase === 'empty'
-          ? 'ビーズなし'
+          ? `${partName}にはビーズがありません`
           : phase === 'done'
-            ? '完成！'
+            ? !nextPart
+              ? 'すべて完成！'
+              : hasNextHalf
+                ? '上半分は完成！プレートを上にずらして、▶ を押してください'
+                : `${plates.length > 1 ? 'プレート' : partName}は完成！`
             : current && (
                 <>
                   {colorIndex + 1}/{order.length} {beadByIndex(current.index).name}
@@ -202,10 +226,12 @@ export default function Nav() {
                 </>
               )}
       </Text>
-      {phase === 'done' && last ? (
-        <Button title="ホームへ" onPress={() => void goHome()} testID="nav-home" style={styles.mini} />
-      ) : (
+      {phase === 'placing' ? (
         <Button title="▶" onPress={() => st().next()} testID="nav-next" style={styles.mini} />
+      ) : nextPart ? (
+        <Button title="▶" onPress={nextPart.go} testID={nextPart.testID} style={styles.mini} />
+      ) : (
+        <Button title="ホームへ" onPress={() => void goHome()} testID="nav-home" />
       )}
       {fit?.fits === 'half' && (
         <Segmented<0 | 1>
@@ -234,7 +260,7 @@ export default function Nav() {
         focus={phase === 'placing' ? current?.index : undefined}
         mirror={mirror}
         half={half}
-        onFit={setFit}
+        onFit={onFit}
         onPhonePhysical={setPhonePhysical}
       />
     </View>
@@ -265,6 +291,7 @@ export default function Nav() {
           {stage}
         </>
       )}
+      {ready && placeable && <LockTip />}
     </SafeAreaView>
   );
 }
