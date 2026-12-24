@@ -8,7 +8,6 @@ import type { ConvertSettings } from '@/core/convert/types';
 import { beadByIndex, PALETTE } from '@/core/palette/perler';
 import type { BeadSet } from '@/core/palette/types';
 import { countBeads } from '@/core/sheet/counts';
-import type { SheetSize } from '@/core/sheet/sheet';
 import { beadsNeeded, draftStore, useDraft } from '@/state/draft';
 import { editorStore } from '@/state/editor';
 import { settingsStore, useSettings } from '@/state/settings';
@@ -23,9 +22,10 @@ import { NavBar } from '@/ui/NavBar';
 import { OpenError } from '@/ui/OpenError';
 import { Segmented } from '@/ui/Segmented';
 import { RowValue, SettingRow } from '@/ui/SettingRow';
+import { SizePicker } from '@/ui/SizePicker';
 import { colors, fonts } from '@/ui/theme';
+import { useDeviceLayout } from '@/ui/useDeviceLayout';
 
-const SIZES: readonly { value: SheetSize; label: string }[] = [13, 21, 29, 58, 116].map((v) => ({ value: v as SheetSize, label: String(v) }));
 const PRESETS = [
   { value: 'illust', label: 'イラスト' },
   { value: 'photo', label: '写真' },
@@ -66,6 +66,7 @@ export default function Convert() {
   // 「…」で下から出る、使うビーズの画面
   const [beadPanel, setBeadPanel] = useState(false);
   const [recommended, setRecommended] = useState<number[] | null>(null);
+  const dev = useDeviceLayout();
   const owned = useSettings((s) => s.settings.ownedBeads);
   const [thrLocal, setThrLocal] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -194,7 +195,7 @@ export default function Convert() {
       {settings && (
         <View style={styles.panel}>
           <SettingRow label="作品サイズ">
-            <Segmented testID="size" options={SIZES} value={settings.size} onChange={(v) => set({ size: v })} />
+            <SizePicker testID="size" value={settings.size} onChange={(v) => set({ size: v })} screen={dev.screen} />
           </SettingRow>
           <SettingRow label="用途" help={<HelpTip title="用途" items={PRESET_HELP} testID="help-preset" />}>
             <Segmented

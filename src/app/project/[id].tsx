@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Project } from '@/core/file/project';
 import { countBeads } from '@/core/sheet/counts';
 import { mirrorPlateIndex, platesOf } from '@/core/sheet/plates';
+import { S_PLATE } from '@/core/sheet/size';
 import { editorStore, useEditor } from '@/state/editor';
 import { confirmDestructive, showMenu } from '@/ui/dialogs';
 import { draftStore } from '@/state/draft';
@@ -13,7 +14,7 @@ import { CountsSheet } from '@/ui/editor/CountsSheet';
 import { EditorCanvas } from '@/ui/editor/EditorCanvas';
 import { loadStatus } from '@/core/machines/loadStatus';
 import { editorMode } from '@/core/machines/phases';
-import { type PhonePhysical, PHONE_PHYSICAL_SIZE } from '@/core/physical';
+import { type PhonePhysical, phoneNotice } from '@/core/physical';
 import { NavButton } from '@/ui/NavButton';
 import { BrushBar } from '@/ui/editor/BrushBar';
 import { PaletteBar } from '@/ui/editor/PaletteBar';
@@ -96,8 +97,8 @@ export default function Editor() {
   if (ready && last !== project) setLast(project);
   const leaving = !focused && !ready && last?.id === id;
   const view = ready ? project : leaving ? last : null;
-  // iPhone：13×13 の作品は実寸で描く（入らない機種は注意書き）。実寸のあいだはシートの箱を画面の端まで広げる
-  const phoneOn = !dev.isPad && !!dev.phoneCell && view?.sheet.width === PHONE_PHYSICAL_SIZE && view?.sheet.height === PHONE_PHYSICAL_SIZE;
+  // iPhone：14 以下の作品は実寸で描く（入らなければ注意書き）。14 以下の作品ではシートの箱を画面の端まで広げる
+  const phoneOn = !dev.isPad && !!dev.phoneCell && !!view && view.sheet.width <= S_PLATE;
   const [phonePhysical, setPhonePhysical] = useState<PhonePhysical>('off');
   const mode = editorMode(tool, melted);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,9 +136,9 @@ export default function Editor() {
       </Text>
     </Text>
   );
-  const phoneNotice = phoneOn && phonePhysical === 'too-small' && (
+  const notPhysical = view && dev.phoneMax !== null && phonePhysical === 'too-small' && (
     <Text style={styles.phoneNotice} testID="phone-physical-notice">
-      この iPhone は画面が小さいため、実寸では表示できません
+      {phoneNotice(view.sheet.width, dev.phoneMax)}
     </Text>
   );
   const tools = (
@@ -176,7 +177,7 @@ export default function Editor() {
           project={view}
           plate={plate}
           physicalCell={dev.physicalCell}
-          phoneCell={phoneOn ? dev.phoneCell : null}
+          phoneCell={dev.phoneCell}
           onPhonePhysical={setPhonePhysical}
           readOnly={!ready}
         />
@@ -189,7 +190,7 @@ export default function Editor() {
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       {topBar}
       {stats}
-      {phoneNotice}
+      {notPhysical}
       {side ? (
         <View style={styles.sideBySide}>
           {dev.panelSide === 'left' && tools}

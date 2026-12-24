@@ -1,6 +1,7 @@
 import { createSheet, type Sheet, type SheetSize } from '../sheet/sheet';
+import { S_PLATE } from '../sheet/size';
 
-/** 29 マスで1文字の高さ（V7 と同じ）。ほかのサイズは比率で決める。 */
+/** 29 マスで1文字の高さ（V7 と同じ）。ほかのサイズは比率で決める（14 以下は、入る限り大きくする）。 */
 const BASE_CHAR_H = 14;
 const BASE_SIZE = 29;
 
@@ -20,11 +21,25 @@ export interface TextLayout {
 }
 
 export function textLayout(text: string, size: SheetSize): TextLayout {
-  const charH = Math.round((size * BASE_CHAR_H) / BASE_SIZE);
-  const half = Math.round(charH / 2);
-  const widths = [...text].map((ch) => (isHalfWidth(ch) ? half : charH));
-  const totalW = widths.reduce((a, b) => a + b, 0);
-  return { charH, widths, totalW, fits: widths.length > 0 && totalW <= size, maxFull: Math.floor(size / charH) };
+  const base = Math.round((size * BASE_CHAR_H) / BASE_SIZE);
+  const chars = [...text];
+  const at = (charH: number) => {
+    const half = Math.round(charH / 2);
+    const widths = chars.map((ch) => (isHalfWidth(ch) ? half : charH));
+    return { charH, widths, totalW: widths.reduce((a, b) => a + b, 0) };
+  };
+  let l = at(base);
+  // S プレートの大きさでは、いつもの比率だと小さくて読めない。入る限り大きくする
+  if (size <= S_PLATE && chars.length > 0) {
+    for (let h = size; h > base; h--) {
+      const big = at(h);
+      if (big.totalW <= size) {
+        l = big;
+        break;
+      }
+    }
+  }
+  return { ...l, fits: chars.length > 0 && l.totalW <= size, maxFull: Math.floor(size / base) };
 }
 
 /** 文字の形（不透明度 0..255、行優先）をマスにする。マスの中で threshold 以上が文字なら textBead、それ以外は bgBead。 */

@@ -1,6 +1,8 @@
 import type { PaletteId } from '../palette/types';
 
-export type SheetSize = 13 | 21 | 29 | 58 | 116;
+/** 作品サイズ（正方形の1辺のマス数）。2〜116（範囲と確かめ方は size.ts） */
+export type SheetSize = number;
+/** L プレートの1辺のピンの数。大きな作品はこの大きさに分ける */
 export const PLATE = 29;
 
 export interface Sheet {

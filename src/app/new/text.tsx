@@ -7,18 +7,19 @@ import { createProject } from '@/core/file/project';
 import { beadByIndex, PALETTE } from '@/core/palette/perler';
 import type { Sheet, SheetSize } from '@/core/sheet/sheet';
 import { maskToCells, placeText, textKey, textLayout, textLimitMessage } from '@/core/text/layout';
+import { defaultSize } from '@/core/physical';
 import { projectRepo } from '@/platform/projectRepo';
 import { renderTextMask } from '@/platform/textMask';
 import { projectsStore } from '@/state/projects';
 import { BeadOnePicker } from '@/ui/BeadPicker';
 import { notify } from '@/ui/dialogs';
 import { NavBar } from '@/ui/NavBar';
-import { Segmented } from '@/ui/Segmented';
 import { RowValue, SettingRow } from '@/ui/SettingRow';
 import { SheetCanvas } from '@/ui/SheetCanvas';
+import { SizePicker } from '@/ui/SizePicker';
 import { colors, fonts } from '@/ui/theme';
+import { useDeviceLayout } from '@/ui/useDeviceLayout';
 
-const SIZES = [13, 21, 29, 58, 116].map((v) => ({ value: v as SheetSize, label: String(v) }));
 const idx = (code: string) => PALETTE.find((b) => b.code === code)!.index;
 const MASK_CELL_PX = 16;
 /** マスの 35% 以上が文字なら文字のマスにする（0.5 だと細い部分が途切れる） */
@@ -26,8 +27,9 @@ const TEXT_THRESHOLD = 0.35;
 
 /** 文字から作る：文字・大きさ・文字の色・背景を選んで、そのまま作品にする。 */
 export default function NewText() {
+  const dev = useDeviceLayout();
   const [text, setText] = useState('');
-  const [size, setSize] = useState<SheetSize>(29);
+  const [size, setSize] = useState<SheetSize>(() => defaultSize('text', dev.screen));
   const [fg, setFg] = useState(idx('5018'));
   const [bg, setBg] = useState(0);
   const [picker, setPicker] = useState<null | 'fg' | 'bg'>(null);
@@ -108,13 +110,8 @@ export default function NewText() {
             autoCorrect={false}
             returnKeyType="done"
           />
-          <SettingRow label="サイズ">
-            <Segmented<SheetSize>
-              testID="text-size"
-              options={SIZES}
-              value={size}
-              onChange={setSize}
-            />
+          <SettingRow label="作品サイズ">
+            <SizePicker testID="text-size" value={size} onChange={setSize} screen={dev.screen} />
           </SettingRow>
           <SettingRow label="文字の色" onPress={() => setPicker('fg')} testID="text-fg">
             <RowValue text={label(fg)} />

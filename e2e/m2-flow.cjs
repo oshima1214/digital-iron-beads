@@ -31,6 +31,8 @@ async function noScroll(page, label) {
 
 // 「写真から作る」のメニュー（Web では prompt）で選ぶ番号。'1' = 写真ライブラリ、'2' = ファイル
 let menuAnswer = '1';
+// 「自由」の作品サイズを聞かれたときの答え
+let sizeAnswer = '13';
 const alerts = [];
 
 /** 画像切り出し：作品名を入れて「シート作成」 */
@@ -55,6 +57,7 @@ async function createFromPhoto(page, file = FACE) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => {
+    if (d.message().startsWith('作品サイズ（')) return d.accept(sizeAnswer);
     if (d.type() === 'prompt') return d.accept(menuAnswer);
     alerts.push(d.message());
     return d.accept();
@@ -99,7 +102,8 @@ async function createFromPhoto(page, file = FACE) {
       await page.getByTestId('help-close').click({ position: { x: 5, y: 5 } });
       await page.getByTestId('help-close').waitFor({ state: 'detached', timeout: 3000 });
     }
-    await page.getByTestId('size-13').click();
+    sizeAnswer = '13';
+    await page.getByTestId('size-custom').click();
     await page.waitForFunction(() => /元の色で表示中/.test(document.querySelector('[data-testid="convert-stats"]')?.textContent ?? ''), null, { timeout: 30000 });
     check('beads: default is the original colors', true);
     await page.getByTestId('bead-main-32').click();
@@ -127,7 +131,8 @@ async function createFromPhoto(page, file = FACE) {
     await createFromPhoto(page);
     await nameAndNext(page, '作品B');
     await page.getByTestId('convert-preview').waitFor({ timeout: 30000 });
-    await page.getByTestId('size-21').click();
+    sizeAnswer = '21';
+    await page.getByTestId('size-custom').click();
     await page.waitForTimeout(1200); // 自動保存（500ms）を待つ
     await page.goto(BASE);
     const cards = page.locator('[data-testid^="project-card-"]');
@@ -135,7 +140,7 @@ async function createFromPhoto(page, file = FACE) {
     check('reload mid-setup keeps 2 cards', (await cards.count()) === 2);
     await page.getByText('作成中', { exact: false }).first().click();
     await page.getByTestId('convert-preview').waitFor({ timeout: 30000 });
-    const selected = await page.getByTestId('size-21').getAttribute('aria-selected');
+    const selected = await page.getByTestId('size-custom').getAttribute('aria-selected');
     check('resume returns to convert screen with saved size', selected === 'true', `aria-selected=${selected}`);
 
     // ファイルから選ぶ：画像でないファイルは案内を出して何も作らない
@@ -237,7 +242,8 @@ async function createFromPhoto(page, file = FACE) {
     await page.waitForTimeout(800);
     await nameAndNext(page, '切り抜き');
     await page.getByTestId('convert-preview').waitFor({ timeout: 30000 });
-    await page.getByTestId('size-13').click();
+    sizeAnswer = '13';
+    await page.getByTestId('size-custom').click();
     await page.waitForTimeout(800);
     menuAnswer = '1'; // 16色
     await page.getByTestId('convert-done').click();
@@ -275,7 +281,8 @@ async function createFromPhoto(page, file = FACE) {
     await page.getByTestId('view-menu').click();
     await page.getByTestId('convert-preview').waitFor({ timeout: 30000 });
     check('remake: opens the bead-sheet screen', await page.getByText('ビーズシート作成').isVisible());
-    await page.getByTestId('size-21').click();
+    sizeAnswer = '21';
+    await page.getByTestId('size-custom').click();
     await page.waitForTimeout(1000);
     await page.getByTestId('convert-done').click();
     await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });

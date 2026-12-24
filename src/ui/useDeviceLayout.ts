@@ -1,6 +1,6 @@
 import { Dimensions, useWindowDimensions } from 'react-native';
 
-import { cellPt, chooseStageLayout, phonePtPerInch, ptPerInchFor } from '@/core/physical';
+import { cellPt, chooseStageLayout, phoneMaxCells, phonePtPerInch, PLATE_CELLS, ptPerInchFor, type ScreenInfo } from '@/core/physical';
 import { isPad, isPhone, isWeb, modelId, modelName, webPpi } from '@/platform/device';
 import { useSettings } from '@/state/settings';
 
@@ -19,8 +19,12 @@ export interface DeviceLayout {
   landscape: boolean;
   /** iPad のときだけ：実寸の1マスの大きさ（pt） */
   physicalCell: number | null;
-  /** iPhone のときだけ：実寸の1マスの大きさ（pt）。実寸で描くのは 13×13 の作品だけ（core/physical の phonePhysical） */
+  /** iPhone のときだけ：実寸の1マスの大きさ（pt）。実寸で描くのは画面に入る 14 以下の作品だけ（core/physical の phonePhysical） */
   phoneCell: number | null;
+  /** iPhone のときだけ：実寸で入るいちばん大きい作品サイズ */
+  phoneMax: number | null;
+  /** 端末の画面（作品サイズを選ぶときの案内に使う） */
+  screen: ScreenInfo;
   /** iPad の画面配置：side = 左右、stacked = パネルが上、compact = 上に1行の薄いパネル */
   stage: 'side' | 'stacked' | 'compact';
   panelSide: 'left' | 'right';
@@ -28,16 +32,21 @@ export interface DeviceLayout {
   needsCalibration: boolean;
 }
 
-export function useDeviceLayout(): DeviceLayout {
+/** plateCells：使うプレートの1辺のピンの数（S = 14、L = 29）。iPad のパネルの置き場所が変わる */
+export function useDeviceLayout(plateCells = PLATE_CELLS): DeviceLayout {
   const { width, height } = useWindowDimensions();
   const settings = useSettings((s) => s.settings);
   const physicalCell = isPad ? cellPt(density.ptPerInch, settings.calibration) : null;
+  const phoneCell = isPhone ? cellPt(phonePpi, settings.calibration) : null;
+  const short = Math.min(width, height);
   return {
     isPad,
     landscape: width > height,
     physicalCell,
-    phoneCell: isPhone ? cellPt(phonePpi, settings.calibration) : null,
-    stage: physicalCell ? chooseStageLayout({ winW: width, winH: height, cell: physicalCell, panelW: SIDE_PANEL_W }) : 'stacked',
+    phoneCell,
+    phoneMax: phoneCell ? phoneMaxCells(phoneCell, short) : null,
+    screen: { kind: physicalCell ? 'pad' : phoneCell ? 'phone' : 'other', cell: physicalCell ?? phoneCell ?? 0, short, long: Math.max(width, height) },
+    stage: physicalCell ? chooseStageLayout({ winW: width, winH: height, cell: physicalCell, panelW: SIDE_PANEL_W, cells: plateCells }) : 'stacked',
     panelSide: settings.panelSide,
     needsCalibration: isPad && !settings.calibrated && !density.known,
   };

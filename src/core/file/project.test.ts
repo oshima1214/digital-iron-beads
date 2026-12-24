@@ -43,7 +43,7 @@ test('parseProject rejects wrong cells length and out-of-range values', () => {
   const bad = sample();
   bad.sheet.cells[5] = 65;
   expect(() => parseProject(serializeProject(bad))).toThrow(ProjectParseError);
-  expect(() => parseProject(withField({ sheet: { width: 30, height: 30, cells: '', paletteId: 'perler-32' } }))).toThrow(ProjectParseError);
+  for (const n of [1, 117, 14.5]) expect(() => parseProject(withField({ sheet: { width: n, height: n, cells: '', paletteId: 'perler-32' } }))).toThrow('unsupported sheet size');
 });
 
 test('parseProject rejects broken JSON and wrong stage', () => {
@@ -73,4 +73,13 @@ test('older convert settings without beadSet get one from allowedBeads; maxColor
   expect(back.source!.convert.beadSet).toBe('16');
   expect('maxColors' in back.source!.convert).toBe(false);
   expect('dither' in back.source!.convert).toBe(false);
+});
+
+test('roundtrip works for any size from 2 to 116', () => {
+  for (const n of [2, 13, 14, 21, 30, 116]) {
+    const sheet = createSheet(n, n);
+    sheet.cells[n * n - 1] = 3;
+    const back = parseProject(serializeProject(createProject('x', sheet, new Date('2026-12-24T00:00:00Z'))));
+    expect([back.sheet.width, back.sheet.cells[n * n - 1]]).toEqual([n, 3]);
+  }
 });

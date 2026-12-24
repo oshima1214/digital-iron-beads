@@ -61,3 +61,10 @@ test('flipX mirrors columns', () => {
   s.cells[idx(s, 0, 2)] = 4;
   expect(flipX(s).cells[idx(s, 12, 2)]).toBe(4);
 });
+
+test('plateSheet can cut out the S plate (14×14)', () => {
+  const s = createSheet(10, 10);
+  s.cells[9 * 10 + 9] = 5;
+  const sub = plateSheet(s, platesOf(s)[0], [0, 14], 14);
+  expect([sub.width, sub.height, sub.cells[9 * 14 + 9], sub.cells[13 * 14 + 13]]).toEqual([14, 14, 5, 0]);
+});

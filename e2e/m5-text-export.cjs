@@ -114,7 +114,7 @@ async function noScroll(page, label) {
 
     // 5. 58 マス（左右非対称）：右上のプレートにだけ1粒。反転中は見た目の左上にそれが出る
     await page.getByTestId('new-project').click();
-    answer = '4'; // 58 × 58
+    answer = '3'; // 58 × 58
     await page.getByTestId('source-blank').click();
     await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
     await page.waitForTimeout(500);

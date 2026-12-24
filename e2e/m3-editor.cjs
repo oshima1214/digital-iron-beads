@@ -26,7 +26,11 @@ function check(name, ok, detail = '') {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   let answer = '1';
-  page.on('dialog', (d) => d.accept(answer));
+  // 作品サイズは「自由に決める」（5番目）→ 13
+  page.on('dialog', (d) => {
+    const m = d.message();
+    return d.accept(m.startsWith('作品サイズ（') ? String(N) : m.startsWith('作品サイズ') ? '5' : answer);
+  });
   const cellPos = async (x, y) => {
     const box = await page.getByTestId('editor-canvas').boundingBox();
     const cell = Math.floor(Math.min(box.width, box.height) / N);
@@ -49,7 +53,6 @@ function check(name, ok, detail = '') {
   try {
     await page.goto(BASE);
     await page.getByTestId('new-project').click();
-    answer = '1'; // 13 × 13
     await page.getByTestId('source-blank').click();
     await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
     await page.waitForTimeout(500);
@@ -146,7 +149,6 @@ function check(name, ok, detail = '') {
     const brushValue = () => page.getByTestId('brush-size-value').textContent();
     await page.goto(BASE);
     await page.getByTestId('new-project').click();
-    answer = '1'; // 13 × 13
     await page.getByTestId('source-blank').click();
     await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
     await page.waitForTimeout(500);

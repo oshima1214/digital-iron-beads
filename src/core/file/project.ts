@@ -1,11 +1,11 @@
 import type { ConvertSettings } from '../convert/types';
 import { PALETTE, setOfBeads } from '../palette/perler';
 import type { CropRect } from '../image/adjust';
-import { createSheet, type Sheet, type SheetSize } from '../sheet/sheet';
+import { createSheet, type Sheet } from '../sheet/sheet';
+import { isSheetSize } from '../sheet/size';
 import { base64ToBytes, bytesToBase64 } from './base64';
 
 export const FORMAT_VERSION = 1;
-const SIZES: readonly number[] = [13, 21, 29, 58, 116];
 
 export interface ProjectSource {
   /** 作品フォルダ内のファイル名（例 "source.png"） */
@@ -80,13 +80,13 @@ export function parseProject(json: string): Project {
   const s = o.sheet as Record<string, unknown> | undefined;
   if (!s || typeof s !== 'object') fail('sheet is missing');
   const { width, height } = s;
-  if (typeof width !== 'number' || !SIZES.includes(width) || width !== height) fail('unsupported sheet size');
+  if (!isSheetSize(width) || width !== height) fail('unsupported sheet size');
   // perler-32（64色にする前）の作品も、番号 1〜32 が同じ色なのでそのまま読む
   if (s.paletteId !== 'perler-64' && s.paletteId !== 'perler-32') fail('unsupported palette');
   const cells = typeof s.cells === 'string' ? base64ToBytes(s.cells) : null;
   if (!cells || cells.length !== width * width) fail('cells length mismatch');
   if (cells.some((v) => v > PALETTE.length)) fail('cell value out of range');
-  const sheet = createSheet(width as SheetSize, width as SheetSize);
+  const sheet = createSheet(width, width);
   sheet.cells.set(cells);
   const project: Project = { ...(o as unknown as Project), sheet };
   if (project.source) project.source = { ...project.source, convert: upgradeConvert(project.source.convert) };

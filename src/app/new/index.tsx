@@ -5,7 +5,9 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createProject } from '@/core/file/project';
-import { createSheet, type SheetSize } from '@/core/sheet/sheet';
+import { defaultSize } from '@/core/physical';
+import { createSheet } from '@/core/sheet/sheet';
+import { SIZE_PRESETS } from '@/core/sheet/size';
 import { pickImageFile } from '@/platform/incoming';
 import { loadRgba } from '@/platform/pixels';
 import { projectRepo } from '@/platform/projectRepo';
@@ -14,9 +16,10 @@ import { projectsStore } from '@/state/projects';
 import { Button } from '@/ui/Button';
 import { notify, showMenu } from '@/ui/dialogs';
 import { NavBar } from '@/ui/NavBar';
+import { askSize, sizeMenuLabel } from '@/ui/SizePicker';
 import { colors, fonts } from '@/ui/theme';
+import { useDeviceLayout } from '@/ui/useDeviceLayout';
 
-const SIZES: SheetSize[] = [13, 21, 29, 58, 116];
 const PHOTO_SOURCES = ['写真ライブラリから選ぶ', 'ファイルから選ぶ'];
 
 async function pickLibraryPhoto(): Promise<string | null> {
@@ -29,6 +32,7 @@ function defaultName(): string {
 }
 
 export default function NewSource() {
+  const dev = useDeviceLayout();
   const [busy, setBusy] = useState(false);
 
   const fromPhoto = async () => {
@@ -41,7 +45,7 @@ export default function NewSource() {
       if (!uri) return;
       const img = await loadRgba(uri);
       // 写真から作るときは、作品名を「画像切り出し」で自分で決める（最初は空）
-      const id = await draftStore().getState().startFromImage(img, '');
+      const id = await draftStore().getState().startFromImage(img, '', defaultSize('photo', dev.screen));
       router.replace({ pathname: '/new/prepare', params: { id } });
     } catch (e) {
       console.warn(e);
@@ -53,9 +57,13 @@ export default function NewSource() {
   };
 
   const blank = async () => {
-    const i = await showMenu('シートの大きさ', SIZES.map((s) => `${s} × ${s}`));
+    // iPhone は、画面に置ける最大（機種によって 11〜14）を先頭に出す
+    const sizes = dev.phoneMax && !SIZE_PRESETS.includes(dev.phoneMax) ? [dev.phoneMax, ...SIZE_PRESETS] : SIZE_PRESETS;
+    const i = await showMenu('作品サイズ', [...sizes.map((s) => sizeMenuLabel(s, dev.screen)), '自由に決める']);
     if (i === null) return;
-    const p = createProject(defaultName(), createSheet(SIZES[i], SIZES[i]), new Date());
+    const size = i < sizes.length ? sizes[i] : await askSize(sizes[0]);
+    if (size === null) return;
+    const p = createProject(defaultName(), createSheet(size, size), new Date());
     await projectRepo.save(p);
     router.replace({ pathname: '/project/[id]', params: { id: p.id } });
   };
