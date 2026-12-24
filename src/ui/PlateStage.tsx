@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 
-import { fitPlate, halfRows, type PhonePhysical, phonePhysical, PLATE_CELLS } from '@/core/physical';
+import { fitPlate, halfRows, type PhonePhysical, phonePhysical } from '@/core/physical';
 import { type Plate, plateSheet } from '@/core/sheet/plates';
 import type { Sheet } from '@/core/sheet/sheet';
+import { plateCellsOf } from '@/core/sheet/size';
 
 import { SheetCanvas } from './SheetCanvas';
 import { colors, fonts } from './theme';
@@ -29,13 +30,15 @@ interface Props {
 export function PlateStage({ sheet, plate, focus, mirror, half = 0, version, onFit, onPhonePhysical, testID }: Props) {
   const dev = useDeviceLayout();
   const [box, setBox] = useState({ w: 0, h: 0 });
-  let fit: PlateFit = { fits: 'full', rows: PLATE_CELLS };
-  let cell = box.w > 0 ? Math.min(box.w, box.h) / PLATE_CELLS : 0;
+  // 14 以下の作品は S プレート（14×14）、ほかは L プレート（29×29）
+  const cells = plateCellsOf(sheet.width);
+  let fit: PlateFit = { fits: 'full', rows: cells };
+  let cell = box.w > 0 ? Math.min(box.w, box.h) / cells : 0;
   if (dev.physicalCell && box.w > 0) {
     cell = dev.physicalCell;
-    fit = fitPlate(cell, box.w, box.h);
+    fit = fitPlate(cell, box.w, box.h, cells);
   }
-  // iPhone：13×13 の作品は、29×29 のプレートではなく作品だけを実寸で描く
+  // iPhone：画面に入る 14 以下の作品は、プレートではなく作品だけを実寸で描く
   const phone = phonePhysical({ phoneCell: dev.isPad ? null : dev.phoneCell, sheetW: sheet.width, sheetH: sheet.height, boxW: box.w, boxH: box.h });
   const exact = phone === 'exact';
   useEffect(() => {
@@ -43,9 +46,9 @@ export function PlateStage({ sheet, plate, focus, mirror, half = 0, version, onF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phone]);
   if (exact) cell = dev.phoneCell!;
-  const rows = fit.fits === 'half' ? halfRows(half, fit.rows) : ([0, PLATE_CELLS] as [number, number]);
+  const rows = fit.fits === 'half' ? halfRows(half, fit.rows) : ([0, cells] as [number, number]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sub = useMemo(() => (exact ? sheet : plateSheet(sheet, plate, rows)), [exact, sheet, plate, rows[0], rows[1], version]);
+  const sub = useMemo(() => (exact ? sheet : plateSheet(sheet, plate, rows, cells)), [exact, sheet, plate, rows[0], rows[1], version]);
 
   // 大きさ・補正係数が変わるたびに、半分表示かどうかを使う側へ知らせる
   const fitKey = `${fit.fits}:${fit.rows}`;

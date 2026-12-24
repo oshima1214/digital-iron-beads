@@ -19,7 +19,7 @@ export function confirmDestructive(title: string, message: string, ok: string): 
   });
 }
 
-export function promptText(title: string, initial: string): Promise<string | null> {
+export function promptText(title: string, initial: string, kind: 'text' | 'number' = 'text'): Promise<string | null> {
   return new Promise((resolve) => {
     Alert.prompt(
       title,
@@ -30,6 +30,7 @@ export function promptText(title: string, initial: string): Promise<string | nul
       ],
       'plain-text',
       initial,
+      kind === 'number' ? 'number-pad' : 'default',
     );
   });
 }

@@ -1,4 +1,6 @@
-/** 実寸表示の計算（仕様書 §6.3）。1マス = 5mm、1プレート = 29マス = 145mm。 */
+import { plateCellsOf, S_PLATE } from './sheet/size';
+
+/** 実寸表示の計算（仕様書 §6.3）。1マス = 5mm。L プレート = 29マス = 145mm、S プレート = 14マス = 70mm。 */
 export const CELL_MM = 5;
 export const PLATE_CELLS = 29;
 export const MIN_HALF_ROWS = 15;
@@ -23,10 +25,10 @@ export function cellPt(ptPerInch: number, factor: number): number {
 }
 
 /** 1プレートが箱に収まるか。幅が収まり 15 行以上入るなら half（rows = 入る行数）。 */
-export function fitPlate(cell: number, boxW: number, boxH: number): { fits: 'full' | 'half' | 'none'; rows: number } {
-  const size = cell * PLATE_CELLS;
-  if (size <= boxW && size <= boxH) return { fits: 'full', rows: PLATE_CELLS };
-  const rows = Math.min(PLATE_CELLS, Math.floor(boxH / cell));
+export function fitPlate(cell: number, boxW: number, boxH: number, cells = PLATE_CELLS): { fits: 'full' | 'half' | 'none'; rows: number } {
+  const size = cell * cells;
+  if (size <= boxW && size <= boxH) return { fits: 'full', rows: cells };
+  const rows = Math.min(cells, Math.floor(boxH / cell));
   if (size <= boxW && rows >= MIN_HALF_ROWS) return { fits: 'half', rows };
   return { fits: 'none', rows: 0 };
 }
@@ -40,17 +42,16 @@ export function halfRows(part: 0 | 1, rows: number): [number, number] {
  * iPad の画面配置。縦向きは 'stacked'（パネルが上）。横向きは、横にパネル（panelW）を置いてもプレートの幅が入るなら 'side'、
  * 入らなければ 'compact'（上に1行の薄いパネル。iPad mini の横向きなど）。
  */
-export function chooseStageLayout(o: { winW: number; winH: number; cell: number; panelW: number; padding?: number; gap?: number }): 'side' | 'stacked' | 'compact' {
+export function chooseStageLayout(o: { winW: number; winH: number; cell: number; panelW: number; padding?: number; gap?: number; cells?: number }): 'side' | 'stacked' | 'compact' {
   if (o.winW <= o.winH) return 'stacked';
   const stageW = o.winW - (o.padding ?? 24) - (o.gap ?? 12) - o.panelW;
-  return o.cell * PLATE_CELLS <= stageW ? 'side' : 'compact';
+  return o.cell * (o.cells ?? PLATE_CELLS) <= stageW ? 'side' : 'compact';
 }
 
-/** iPhone で実寸表示するのは 13×13 の作品だけ（約 65mm 四方。それより大きいと iPhone の画面に入らない） */
-export const PHONE_PHYSICAL_SIZE = 13;
-
 const PHONE_163 = new Set(['iPhone12,8', 'iPhone14,6', 'iPhone11,8', 'iPhone12,1']); // SE 第2・3世代、XR、11（326ppi @2x）
-const PHONE_MINI = new Set(['iPhone13,1', 'iPhone14,4']); // 12 mini / 13 mini（476ppi @3x）
+const PHONE_MINI = new Set(['iPhone13,1', 'iPhone14,4']); // 12 mini / 13 mini
+/** mini は 375pt の画面を、横 1080px・476ppi（約57.6mm）に縮めて映す */
+const MINI_PT_PER_INCH = 375 / (1080 / 476);
 
 /** 機種ごとの本来の画面の幅（縦向き・pt）。設定の「画面表示の拡大」がオンだと、これより狭くなる */
 const PHONE_NATIVE_WIDTH: Record<string, number> = {
@@ -69,19 +70,64 @@ const PHONE_NATIVE_WIDTH: Record<string, number> = {
  * screenWidthPt（今の画面の短い辺）が本来の幅より狭いとき（画面表示の拡大）は、その比だけ pt を細かくする。
  */
 export function phonePtPerInch(modelId: string | null, screenWidthPt?: number): number {
-  const base = modelId && PHONE_163.has(modelId) ? 163 : modelId && PHONE_MINI.has(modelId) ? 476 / 3 : 460 / 3;
+  const base = modelId && PHONE_163.has(modelId) ? 163 : modelId && PHONE_MINI.has(modelId) ? MINI_PT_PER_INCH : 460 / 3;
   const native = modelId ? PHONE_NATIVE_WIDTH[modelId] : undefined;
   return native && screenWidthPt && screenWidthPt > 0 ? base * (native / screenWidthPt) : base;
 }
 
 /**
  * iPhone の実寸表示（ほかの値から決まる。保存しない）。
- * off = 対象外（iPad・13×13 以外・まだ大きさが測れていない）、exact = 実寸で描く、too-small = 画面に入らない（注意書きを出す）
+ * off = 対象外（iPhone でない・まだ大きさが測れていない）、exact = 実寸で描く、
+ * too-small = 画面に入らない（注意書きを出す。S プレートより大きい作品も同じ）
  */
 export type PhonePhysical = 'off' | 'exact' | 'too-small';
 
 export function phonePhysical(o: { phoneCell: number | null; sheetW: number; sheetH: number; boxW: number; boxH: number }): PhonePhysical {
-  if (!o.phoneCell || o.sheetW !== PHONE_PHYSICAL_SIZE || o.sheetH !== PHONE_PHYSICAL_SIZE || o.boxW <= 0 || o.boxH <= 0) return 'off';
-  const size = o.phoneCell * PHONE_PHYSICAL_SIZE;
-  return size <= o.boxW && size <= o.boxH ? 'exact' : 'too-small';
+  if (!o.phoneCell || o.boxW <= 0 || o.boxH <= 0) return 'off';
+  if (o.sheetW > S_PLATE || o.sheetH > S_PLATE) return 'too-small';
+  return o.phoneCell * o.sheetW <= o.boxW && o.phoneCell * o.sheetH <= o.boxH ? 'exact' : 'too-small';
+}
+
+/** この iPhone の画面に実寸で入る、いちばん大きい作品サイズ（S プレートの 14 まで）。 */
+export function phoneMaxCells(phoneCell: number, shortSide: number): number {
+  return Math.min(S_PLATE, Math.floor(shortSide / phoneCell));
+}
+
+/** iPhone で実寸表示できないときの注意書き。幅は入るのに高さが足りないとき（横向き）は、縦向きをすすめる。 */
+export function phoneNotice(size: number, maxCells: number): string {
+  return size <= maxCells ? '縦向きにすると、実寸で表示できます' : `実寸では表示できません（この iPhone は作品サイズ ${maxCells} まで）`;
+}
+
+/** 端末の画面。cell は実寸の1マス（pt）。other = 実寸表示をしない端末（Web） */
+export interface ScreenInfo {
+  kind: 'pad' | 'phone' | 'other';
+  cell: number;
+  /** 画面の短い辺・長い辺（pt） */
+  short: number;
+  long: number;
+}
+
+/** iPad の画面の左右の余白（12pt ずつ） */
+const PAD_PADDING = 24;
+
+/**
+ * その作品サイズを、プレートを画面に置いて作れるか。
+ * whole = そのまま、plates = プレート1枚ずつ、half = 上半分と下半分に分けて（iPad mini の L プレート）、none = 置けない。
+ * 実寸表示をしない端末は null。
+ */
+export type ScreenFit = 'whole' | 'plates' | 'half' | 'none';
+
+export function screenFit(size: number, s: ScreenInfo): ScreenFit | null {
+  if (s.kind === 'other') return null;
+  if (s.kind === 'phone') return size <= phoneMaxCells(s.cell, s.short) ? 'whole' : 'none';
+  const plate = plateCellsOf(size) * s.cell;
+  if (plate <= s.short - PAD_PADDING) return size > PLATE_CELLS ? 'plates' : 'whole';
+  return plate <= s.long - PAD_PADDING ? 'half' : 'none';
+}
+
+/** 最初に選んでおく作品サイズ。iPad は 29、iPad mini は 14。iPhone は写真が 29、文字は画面に置ける最大。 */
+export function defaultSize(from: 'photo' | 'text', s: ScreenInfo): number {
+  if (s.kind === 'pad') return PLATE_CELLS * s.cell <= s.short ? PLATE_CELLS : S_PLATE;
+  if (s.kind === 'phone' && from === 'text') return phoneMaxCells(s.cell, s.short);
+  return PLATE_CELLS;
 }

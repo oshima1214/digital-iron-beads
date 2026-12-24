@@ -1,5 +1,5 @@
 /**
- * iPhone の実寸表示（13ビーズ）の Web E2E。?phone=1 で iPhone として、?ppi= で画面の細かさを変えて確かめる。
+ * 画面に置く（実寸表示）と作品サイズの Web E2E。?phone=1 で iPhone、?pad=1 で iPad として、?ppi= で画面の細かさを変えて確かめる。
  */
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -21,13 +21,30 @@ function check(name, ok, detail = '') {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  let answer = '1';
-  page.on('dialog', (d) => d.accept(answer));
+  let size = 13;
+  // 作品サイズは「自由に決める」（最後の番号）→ size
+  page.on('dialog', (d) => d.accept(d.message().startsWith('作品サイズ（') ? String(size) : String(d.message().split('\n').length - 1)));
   const notice = () => page.getByTestId('phone-physical-notice');
-  const NOTICE = 'この iPhone は画面が小さいため、実寸では表示できません';
 
   // ?phone= は、その画面を URL で直接開いたときだけ効く（m4 の ?pad= と同じ。アプリの中で移動すると URL の ? 以降は消える）
   let id13 = '';
+  /** 白紙の作品を作って id を返す */
+  const blank = async (n) => {
+    size = n;
+    await page.goto(`${BASE}/`);
+    await page.getByTestId('new-project').click();
+    await page.getByTestId('source-blank').click();
+    await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
+    return new URL(page.url()).pathname.split('/').pop();
+  };
+  const widthOf = async (path, testId, viewport) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`${BASE}${path}`);
+    await page.getByTestId(testId).waitFor({ timeout: 30000 });
+    await page.waitForTimeout(600);
+    return (await page.getByTestId(testId).boundingBox()).width;
+  };
+  const near = (a, b) => Math.abs(a - b) <= 1;
   /** 13 の作品の編集画面を query 付きで直接開く */
   const openWork = async (query, viewport) => {
     if (viewport) await page.setViewportSize(viewport);
@@ -37,12 +54,7 @@ function check(name, ok, detail = '') {
   };
   try {
     // 13 の作品を作る
-    await page.goto(`${BASE}/`);
-    await page.getByTestId('new-project').click();
-    answer = '1';
-    await page.getByTestId('source-blank').click();
-    await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
-    id13 = new URL(page.url()).pathname.split('/').pop();
+    id13 = await blank(13);
 
     // ① 実寸（ppi=96 → 1マス 18.9px、13マス 245.7px）
     await openWork('?phone=1&ppi=96');
@@ -64,7 +76,7 @@ function check(name, ok, detail = '') {
 
     // ③ 入らない
     await openWork('?phone=1&ppi=400', { width: 390, height: 844 });
-    check('editor: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === NOTICE);
+    check('editor: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 4 まで）');
 
     // ナビ（13 の作品。①で1ビーズ塗ってある）
     await page.setViewportSize({ width: 390, height: 844 });
@@ -77,22 +89,66 @@ function check(name, ok, detail = '') {
     await page.goto(`${BASE}/nav/${id13}?phone=1&ppi=400`);
     await page.getByTestId('nav-stage').waitFor({ timeout: 30000 });
     await page.waitForTimeout(600);
-    check('nav: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === NOTICE);
+    check('nav: notice when it does not fit', (await notice().count()) === 1 && (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 4 まで）');
 
-    // ④ 21 の作品は対象外
-    await page.goto(`${BASE}/`);
-    await page.getByTestId('new-project').click();
-    answer = '2';
-    await page.getByTestId('source-blank').click();
-    await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
-    const id21 = new URL(page.url()).pathname.split('/').pop();
-    await page.goto(`${BASE}/project/${id21}?phone=1&ppi=96`);
-    await page.getByTestId('editor-canvas').waitFor({ timeout: 30000 });
-    await page.waitForTimeout(600);
+    // 横向き：幅は入るが高さが足りない → 縦向きをすすめる
+    await openWork(`?phone=1&ppi=${ppi15}`, { width: 852, height: 393 });
+    check('editor: landscape suggests portrait', (await notice().textContent()) === '縦向きにすると、実寸で表示できます', String(await notice().count()));
+
+    // ④ 14：15 の幅には入らない。Plus の幅（428pt）なら入る
+    const id14 = await blank(14);
+    const w14 = await widthOf(`/nav/${id14}?phone=1&ppi=${ppi15}`, 'nav-sheet', { width: 428, height: 926 });
+    check('nav: 14 beads are physical on a 428pt wide screen', near(w14, 14 * MM * ppi15) && (await notice().count()) === 0, w14.toFixed(1));
+    await widthOf(`/nav/${id14}?phone=1&ppi=${ppi15}`, 'nav-sheet', { width: 393, height: 852 });
+    check('nav: 14 beads do not fit on 393pt', (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 13 まで）');
+
+    // ⑤ iPad mini（163pt/inch）：14 は縦向きのまま S プレートの大きさで出る
+    const mini = { width: 744, height: 1133 };
+    const s14 = 14 * MM * 163;
+    const miniNav = await widthOf(`/nav/${id14}?pad=1&ppi=163`, 'nav-sheet', mini);
+    check('iPad mini nav: S plate at physical size in portrait', near(miniNav, s14), `${miniNav.toFixed(1)} vs ${s14.toFixed(1)}`);
+    const miniEdit = await widthOf(`/project/${id14}?pad=1&ppi=163`, 'editor-sheet', mini);
+    check('iPad mini editor: S plate at physical size', near(miniEdit, s14), miniEdit.toFixed(1));
+    // 13 の作品も S プレートの範囲（14×14）で描く
+    const pad13 = await widthOf(`/nav/${id13}?pad=1&ppi=132`, 'nav-sheet', { width: 820, height: 1180 });
+    check('iPad nav: 13 beads use the S plate area', near(pad13, 14 * MM * 132), pad13.toFixed(1));
+
+    // ⑥ 21 の作品は L プレート。iPhone では今までどおりの大きさで、置ける大きさを案内する
+    const id21 = await blank(21);
+    const s21 = await widthOf(`/project/${id21}?phone=1&ppi=96`, 'editor-sheet', { width: 390, height: 844 });
     const box = await page.getByTestId('editor-canvas').boundingBox();
-    const s21 = await page.getByTestId('editor-sheet').boundingBox();
-    check('editor: 21 beads are not physical (no notice)', (await notice().count()) === 0);
-    check('editor: 21 beads fill the box as before', s21.width >= Math.min(box.width, box.height) - 21, `${s21.width} / ${box.width}`);
+    check('editor: 21 beads fill the box as before', s21 >= Math.min(box.width, box.height) - 21, `${s21} / ${box.width}`);
+    check('editor: 21 beads show the largest physical size', (await notice().textContent()) === '実寸では表示できません（この iPhone は作品サイズ 14 まで）');
+
+    // ⑦ 作品サイズの選択：端末ごとの最初の大きさと案内。375pt でもはみ出さない
+    const picker = async (query, viewport) => {
+      await widthOf(`/new/text${query}`, 'text-size', viewport);
+      return page.getByTestId('text-size-note').textContent();
+    };
+    const n15 = await picker(`?phone=1&ppi=${ppi15}`, { width: 393, height: 852 });
+    check('picker: iPhone 15 starts at 13', n15 === 'Sプレート1枚 ・ 画面に置けます' && (await page.getByTestId('text-size-custom').textContent()) === '13 …', n15);
+    await page.getByTestId('text-size-29').click();
+    check('picker: 29 does not fit an iPhone', (await page.getByTestId('text-size-note').textContent()) === 'Lプレート1枚 ・ 画面には置けません');
+    size = 30;
+    await page.getByTestId('text-size-custom').click();
+    check('picker: 30 needs four L plates', /^Lプレート4枚/.test(await page.getByTestId('text-size-note').textContent()));
+    size = 117;
+    await page.getByTestId('text-size-custom').click();
+    await page.waitForTimeout(200);
+    check('picker: 117 is refused', (await page.getByTestId('text-size-custom').textContent()) === '30 …');
+    size = 115;
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.getByTestId('text-size-custom').click();
+    await page.waitForTimeout(200);
+    const pb = await page.getByTestId('text-size').boundingBox();
+    const lb = await page.getByText('作品サイズ', { exact: true }).boundingBox();
+    check('picker fits on 375pt', pb.x >= lb.x + lb.width && pb.x + pb.width <= 375 - 16, `${lb.x + lb.width} / ${pb.x}-${pb.x + pb.width}`);
+    const nm = await picker('?pad=1&ppi=163', mini);
+    check('picker: iPad mini starts at 14', nm === 'Sプレート1枚 ・ 画面に置けます' && (await page.getByTestId('text-size-14').getAttribute('aria-selected')) === 'true', nm);
+    await page.getByTestId('text-size-29').click();
+    check('picker: iPad mini places 29 in halves', (await page.getByTestId('text-size-note').textContent()) === 'Lプレート1枚 ・ 半分ずつ画面に置けます');
+    const np = await picker('?pad=1&ppi=132', { width: 820, height: 1180 });
+    check('picker: iPad starts at 29', np === 'Lプレート1枚 ・ 画面に置けます', np);
   } catch (e) {
     check('flow completed without exception', false, e.message);
     await page.screenshot({ path: `${__dirname}/failure-m6.png` });

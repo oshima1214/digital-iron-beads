@@ -57,3 +57,20 @@ test('textKey changes when any input changes', () => {
   expect(textKey({ text: 'AB', size: 58, fg: 8, bg: 0 })).not.toBe(k);
   expect(textKey({ text: 'AB', size: 29, fg: 8, bg: 1 })).not.toBe(k);
 });
+
+// 14 以下（S プレート）では、いつもの比率だと文字が 6〜7 マスになって読めないので、入る限り大きくする
+test('on the S plate, one character fills the sheet and two still fit', () => {
+  const one = textLayout('花', 14);
+  expect([one.charH, one.totalW, one.fits]).toEqual([14, 14, true]);
+  const half = textLayout('AB', 14);
+  expect([half.charH, half.totalW, half.fits]).toEqual([14, 14, true]);
+  const two = textLayout('ゆい', 14);
+  expect([two.charH, two.fits, two.maxFull]).toEqual([7, true, 2]);
+  expect(textLayout('ゆいか', 14).fits).toBe(false);
+  // 幅の丸めではみ出さない
+  for (let size = 2; size <= 14; size++) for (const t of ['A', 'あ', 'ABC', 'あA']) {
+    const l = textLayout(t, size);
+    if (l.charH > Math.round((size * 14) / 29)) expect(l.fits).toBe(true);
+  }
+  expect(textLayout('花', 29).charH).toBe(14); // L プレートは今までどおり
+});

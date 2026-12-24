@@ -25,6 +25,9 @@ export interface PaintOptions {
   focus?: number;
 }
 
+/** ビーズの丸の直径（マスに対する割合）。実物は直径 4.77mm、マスは 5mm */
+const BEAD_RATIO = 0.95;
+
 export const NAV_OTHER = '#BDBDC2';
 
 /** 仕様書 §6.4 のシート描画。cell はマスの大きさ（px）。 */
@@ -69,7 +72,7 @@ export function paintSheet(canvas: SkCanvas, sheet: Sheet, cell: number, opts: P
   clearRing.setStrokeWidth(Math.max(0.5, cell * 0.06));
   clearRing.setColor(Skia.Color(SHEET_COLORS.clearRing));
 
-  const r = (cell * 0.98) / 2;
+  const r = (cell * BEAD_RATIO) / 2;
   const dot = (cell * 0.14) / 2;
   for (let y = 0; y < sheet.height; y++) {
     for (let x = 0; x < sheet.width; x++) {
@@ -104,7 +107,11 @@ export function paintSheet(canvas: SkCanvas, sheet: Sheet, cell: number, opts: P
   plate.setStyle(1);
   plate.setStrokeWidth(1.5);
   plate.setColor(Skia.Color(SHEET_COLORS.plate));
-  for (let i = PLATE; i < sheet.width; i += PLATE) canvas.drawLine(i * cell, 0, i * cell, H, plate);
+  // 29 で割り切れない大きさでは、左右反転したときに区切りの位置も反転する
+  for (let i = PLATE; i < sheet.width; i += PLATE) {
+    const x = (opts.mirror ? sheet.width - i : i) * cell;
+    canvas.drawLine(x, 0, x, H, plate);
+  }
   for (let i = PLATE; i < sheet.height; i += PLATE) canvas.drawLine(0, i * cell, W, i * cell, plate);
 }
 
@@ -155,7 +162,7 @@ export function paintOriginal(canvas: SkCanvas, image: RgbaImage, cell: number):
   ring.setStyle(1);
   ring.setStrokeWidth(1);
   ring.setColor(Skia.Color(SHEET_COLORS.whiteRing));
-  const r = (cell * 0.98) / 2;
+  const r = (cell * BEAD_RATIO) / 2;
   const dot = Math.max(0.5, (cell * 0.14) / 2);
   const d = image.data;
   for (let y = 0; y < image.height; y++) {

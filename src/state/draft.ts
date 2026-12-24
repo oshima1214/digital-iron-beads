@@ -47,7 +47,8 @@ export interface DraftState {
   busy: boolean;
   /** open に失敗したとき 'open-failed' */
   error: 'open-failed' | null;
-  startFromImage(img: RgbaImage, name: string): Promise<string>;
+  /** size：最初の作品サイズ（端末によって変える。省略時は 29） */
+  startFromImage(img: RgbaImage, name: string, size?: number): Promise<string>;
   open(id: string): Promise<void>;
   /** 作品名を変える（前後の空白は除く）。空にもできる（写真から作るときは、空のままでは「シート作成」に進めない） */
   setName(name: string): void;
@@ -87,11 +88,11 @@ export function createDraftStore(repo: ProjectRepo, io: ImageIO, now: () => Date
       busy: false,
       error: null,
 
-      async startFromImage(img, name) {
-        const p = createProject(name, createSheet(29, 29), now());
+      async startFromImage(img, name, size = 29) {
+        const p = createProject(name, createSheet(size, size), now());
         p.stage = 'setup';
         const image = await repo.saveSource(p.id, await io.encode(img));
-        p.source = { image, brightness: 0, contrast: 0, convert: defaultConvertSettings(29) };
+        p.source = { image, brightness: 0, contrast: 0, convert: defaultConvertSettings(size) };
         await repo.save(p);
         processedCache = null;
         set({ project: p, image: img, preview: null, error: null });

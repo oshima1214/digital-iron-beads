@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, type LayoutChangeEvent, PanResponder, Platform, View } from 'react-native';
 
-import { fitPlate, type PhonePhysical, phonePhysical, PLATE_CELLS } from '@/core/physical';
+import { fitPlate, type PhonePhysical, phonePhysical } from '@/core/physical';
 import { type Plate, plateSheet } from '@/core/sheet/plates';
 import type { Project } from '@/core/file/project';
 import type { Sheet } from '@/core/sheet/sheet';
+import { plateCellsOf } from '@/core/sheet/size';
 
 import type { Cell } from '@/core/sheet/ops';
 import { editorStore, useEditor } from '@/state/editor';
@@ -38,7 +39,7 @@ interface Props {
   plate?: Plate | null;
   /** iPad：実寸の1マスの大きさ */
   physicalCell?: number | null;
-  /** iPhone：実寸の1マスの大きさ（13×13 の作品だけ実寸で描く。core/physical の phonePhysical） */
+  /** iPhone：実寸の1マスの大きさ（画面に入る 14 以下の作品だけ実寸で描く。core/physical の phonePhysical） */
   phoneCell?: number | null;
   /** iPhone の実寸表示の結果が変わったら知らせる（入らないときに画面が注意書きを出す） */
   onPhonePhysical?(p: PhonePhysical): void;
@@ -59,16 +60,18 @@ export function EditorCanvas({ project, readOnly = false, plate = null, physical
   const full = project.sheet;
   // iPad はプレート1枚（半分表示なら一部の行）だけを実寸で描き、マス座標にプレートの原点を足す
   const plateMode = !!(plate && physicalCell && full);
+  // 14 以下の作品は S プレート（14×14）、ほかは L プレート（29×29）
+  const cells = plateCellsOf(full.width);
   // 編集は実物を重ねないので、プレートが実寸で丸ごと入らないとき（iPad mini など）は箱に収めて表示する
-  const physicalFits = plateMode && box.w > 0 && fitPlate(physicalCell!, box.w, box.h).fits === 'full';
-  const plateCell = physicalFits ? physicalCell! : Math.min(box.w, box.h) / PLATE_CELLS;
-  const rows: [number, number] = [0, PLATE_CELLS];
+  const physicalFits = plateMode && box.w > 0 && fitPlate(physicalCell!, box.w, box.h, cells).fits === 'full';
+  const plateCell = physicalFits ? physicalCell! : Math.min(box.w, box.h) / cells;
+  const rows: [number, number] = [0, cells];
   const sheet = useMemo(
-    () => (plateMode ? plateSheet(full!, plate!, rows) : full),
+    () => (plateMode ? plateSheet(full!, plate!, rows, cells) : full),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [full, plateMode, plate, rows[0], rows[1], version],
   );
-  // iPhone：13×13 の作品が画面に入るなら実寸で描き、ズーム・移動はしない（iPad と同じ）
+  // iPhone：14 以下の作品が画面に入るなら実寸で描き、ズーム・移動はしない（iPad と同じ）
   const phone = plateMode ? 'off' : phonePhysical({ phoneCell, sheetW: full.width, sheetH: full.height, boxW: box.w, boxH: box.h });
   const exact = phone === 'exact';
   useEffect(() => {

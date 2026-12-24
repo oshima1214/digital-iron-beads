@@ -5,9 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { loadStatus } from '@/core/machines/loadStatus';
 import { navPhase } from '@/core/machines/phases';
-import { type PhonePhysical, PHONE_PHYSICAL_SIZE } from '@/core/physical';
+import { type PhonePhysical, phoneNotice } from '@/core/physical';
 import { beadByIndex, CLEAR } from '@/core/palette/perler';
 import { mirrorPlateIndex } from '@/core/sheet/plates';
+import { plateCellsOf, S_PLATE } from '@/core/sheet/size';
 import { navStore, useNav } from '@/state/nav';
 import { Button } from '@/ui/Button';
 import { NavButton } from '@/ui/NavButton';
@@ -28,8 +29,8 @@ function Dot({ index, size }: { index: number; size?: number }) {
 /** ⑤ 制作ナビ */
 export default function Nav() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const dev = useDeviceLayout();
   const project = useNav((s) => s.project);
+  const dev = useDeviceLayout(project ? plateCellsOf(project.sheet.width) : undefined);
   const error = useNav((s) => s.error);
   const plates = useNav((s) => s.plates);
   const plateIndex = useNav((s) => s.plateIndex);
@@ -66,8 +67,8 @@ export default function Nav() {
   const toData = (visual: number) => (mirror ? mirrorPlateIndex(plates, visual) : visual);
   const current = order[colorIndex];
   const plate = plates[plateIndex];
-  // iPhone：13×13 の作品は実寸で描く（入らない機種は注意書き）。シートの箱を画面の端まで広げる
-  const phoneOn = !dev.isPad && !!dev.phoneCell && project?.sheet.width === PHONE_PHYSICAL_SIZE && project?.sheet.height === PHONE_PHYSICAL_SIZE;
+  // iPhone：14 以下の作品は実寸で描く（入らなければ注意書き）。14 以下の作品ではシートの箱を画面の端まで広げる
+  const phoneOn = !dev.isPad && !!dev.phoneCell && !!project && project.sheet.width <= S_PLATE;
   const last = (mirror ? mirrorPlateIndex(plates, plateIndex) : plateIndex) >= plates.length - 1;
 
   const panel = ready && (
@@ -85,9 +86,9 @@ export default function Nav() {
         </View>
         <NavButton title={mirror ? '⇋ 反転中' : '⇋ 反転'} testID="nav-mirror" onPress={() => st().toggleMirror()} />
       </View>
-      {phoneOn && phonePhysical === 'too-small' && (
+      {dev.phoneMax !== null && phonePhysical === 'too-small' && (
         <Text style={styles.phoneNotice} testID="phone-physical-notice">
-          この iPhone は画面が小さいため、実寸では表示できません
+          {phoneNotice(project.sheet.width, dev.phoneMax)}
         </Text>
       )}
       {dev.needsCalibration && (

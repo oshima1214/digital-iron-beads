@@ -71,7 +71,7 @@ export default function Settings() {
             </Canvas>
           </>
         ) : (
-          <Text style={styles.note}>iPhone は、13ビーズの作品だけ実寸で表示します（機種から大きさを決めるので、ここでの調整はいりません）。</Text>
+          <Text style={styles.note}>iPhone は、画面に入る大きさの作品（{dev.phoneMax ?? 14} まで）を実寸で表示します（機種から大きさを決めるので、ここでの調整はいりません）。</Text>
         )}
       </View>
       <View style={styles.section}>
